@@ -1,6 +1,7 @@
 import * as TWEEN from '@tweenjs/tween.js';
 import { Engine } from './core/Engine.js';
 import { InputManager } from './core/InputManager.js';
+import { MobileManager } from './core/MobileManager.js';
 import { SoundManager } from './core/SoundManager.js';
 import { WarehouseBuilder } from './world/WarehouseBuilder.js';
 import { PlayerController } from './player/PlayerController.js';
@@ -11,6 +12,7 @@ import { GameOverHUD } from './ui/GameOverHUD.js';
 import { WeaponWheelHUD } from './ui/WeaponWheelHUD.js';
 import { GunShopHUD } from './ui/GunShopHUD.js';
 import { DevToolsModal } from './ui/DevToolsModal.js';
+import { MobileTouchHUD } from './ui/MobileTouchHUD.js';
 import { IntroSequence, ELEVATOR_SPAWN } from './game/IntroSequence.js';
 import { DecalManager } from './world/DecalManager.js';
 import { ZombieManager } from './enemies/ZombieManager.js';
@@ -56,14 +58,28 @@ window.addEventListener('DOMContentLoaded', () => {
     statusVal.textContent = 'LOADING';
   }
 
-  const engine = new Engine(canvas);
+  let mobileTouchHud = null;
+  const mobileManager = new MobileManager({
+    onStateChange: ({ isMobile }) => {
+      input.setMobileTouchMode(isMobile);
+      hud.setMobileMode(isMobile);
+      engine.onResize();
+      if (mobileTouchHud) {
+        mobileTouchHud.update(0);
+      }
+    },
+  });
+
+  const engine = new Engine(canvas, mobileManager);
   engine.camera.near = 0.015;
   engine.camera.updateProjectionMatrix();
 
   const input = new InputManager(canvas);
+  input.setMobileTouchMode(mobileManager.isMobile);
   const sound = new SoundManager();
 
   const hud = new HUD();
+  hud.setMobileMode(mobileManager.isMobile);
   const warehouse = new WarehouseBuilder(engine.scene);
   const colliderMesh = warehouse.build();
 
@@ -119,6 +135,28 @@ window.addEventListener('DOMContentLoaded', () => {
     warehouse,
   });
   window.__rocIntro = introSequence;
+
+  hud.setInteractCallback(() => {
+    input.triggerVirtualKeyPress('KeyF');
+    input.triggerVirtualKeyPress('f');
+  });
+  hud.setDialogueSkipCallback(() => {
+    introSequence._handleDialogueSpaceSkip();
+  });
+
+  mobileTouchHud = new MobileTouchHUD({
+    input,
+    mobileManager,
+    weaponSystem,
+    weaponWheel,
+    hud,
+    introSequence,
+    onPause: () => {
+      if (gameState === 'PLAYING') {
+        setGameState('PAUSED');
+      }
+    },
+  });
 
   const decalManager = new DecalManager(engine.scene, warehouse.weaponColliderMesh || colliderMesh);
   const zombieManager = new ZombieManager(engine.scene, {
@@ -494,6 +532,9 @@ window.addEventListener('DOMContentLoaded', () => {
     gameState = state;
     player.setGameState(state);
     weaponSystem.setGameState(state);
+    if (mobileTouchHud) {
+      mobileTouchHud.setGameState(state);
+    }
     if (introSequence) {
       introSequence.onGameStateChanged(state);
     }
@@ -746,7 +787,7 @@ window.addEventListener('DOMContentLoaded', () => {
   // Engine physics tick
   engine.addPhysicsUpdatable({
     fixedUpdate: (subDelta) => {
-      if (gameState === 'PLAYING') {
+      if (gameState === 'PLAYING' && !(mobileManager.isMobile && mobileManager.isPortrait)) {
         player.fixedUpdate(subDelta);
       }
     }
@@ -824,6 +865,16 @@ window.addEventListener('DOMContentLoaded', () => {
           hud.updateDamageVignette(delta, player.hp, player.maxHp);
         }
         weaponSystem.update(delta);
+        TWEEN.update();
+        return;
+      }
+
+      if (mobileTouchHud) {
+        mobileTouchHud.update(delta);
+      }
+
+      // Freeze live combat simulation while mobile device is rotated vertically (portrait blocker shown)
+      if (mobileManager.isMobile && mobileManager.isPortrait) {
         TWEEN.update();
         return;
       }
@@ -925,6 +976,7 @@ window.addEventListener('DOMContentLoaded', () => {
     }
     sound.resume();
     sound.playStartClick();
+    mobileManager.tryEnterLandscapeFullscreen();
     setGameState('PLAYING');
     input.requestLock();
 
@@ -973,6 +1025,7 @@ window.addEventListener('DOMContentLoaded', () => {
     resetRunSession();
     introSequence.onGameStartPressed();
     sound.resume();
+    mobileManager.tryEnterLandscapeFullscreen();
     setGameState('PLAYING');
     input.requestLock();
     weaponSystem.playInitialEquip();
@@ -1129,7 +1182,7 @@ window.addEventListener('DOMContentLoaded', () => {
     gameState !== 'PLAYING' ||
     isPlayerInSafeZone ||
     Boolean(window.isPlayerInSafeZone) ||
-    document.pointerLockElement === null ||
+    !input.isGameplayInputAllowed() ||
     (gunShop && gunShop.isOpen) ||
     Boolean(window.isGunShopOpen) ||
     Boolean(document.getElementById('hud-gun-shop')?.classList.contains('is-open')) ||
@@ -1152,7 +1205,7 @@ window.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    if (gameState !== 'PLAYING' || !input.isLocked || document.pointerLockElement === null) return;
+    if (gameState !== 'PLAYING' || !input.isGameplayInputAllowed()) return;
     if (isPlayerInSafeZone || window.isPlayerInSafeZone || window.isWeaponWheelOpen || window.isGunShopOpen) return;
 
     if (e.code === 'KeyR' || e.key === 'r' || e.key === 'R') {

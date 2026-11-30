@@ -6,16 +6,22 @@ export class InputManager {
   constructor(canvasElement) {
     this.canvas = canvasElement;
     this.isLocked = false;
+    this.isMobileTouch = false;
 
     // Keyboard state
     this.keys = {};
     this.justPressedKeys = {};
 
-    // Mouse movement deltas
+    // Virtual mobile analog & button state
+    this.virtualMoveX = 0;
+    this.virtualMoveZ = 0;
+    this.virtualSprint = false;
+
+    // Mouse / touch look movement deltas
     this.mouseDeltaX = 0;
     this.mouseDeltaY = 0;
 
-    // Mouse buttons (0 = LMB, 2 = RMB)
+    // Mouse buttons (0 = LMB / Fire, 2 = RMB / ADS)
     this.mouseButtons = {};
 
     // Mouse wheel delta
@@ -27,6 +33,7 @@ export class InputManager {
     // Listeners and callbacks
     this.onLockCallbacks = [];
     this.onUnlockCallbacks = [];
+    this.onClearCallbacks = [];
 
     this._initListeners();
   }
@@ -113,20 +120,103 @@ export class InputManager {
   clearInputs() {
     this.keys = {};
     this.justPressedKeys = {};
+    this.virtualMoveX = 0;
+    this.virtualMoveZ = 0;
+    this.virtualSprint = false;
     this.mouseButtons = {};
     this.mouseDeltaX = 0;
     this.mouseDeltaY = 0;
     this.wheelDelta = 0;
+    for (let i = 0; i < this.onClearCallbacks.length; i++) {
+      this.onClearCallbacks[i]();
+    }
+  }
+
+  onClear(callback) {
+    if (typeof callback === 'function') {
+      this.onClearCallbacks.push(callback);
+    }
+  }
+
+  setMobileTouchMode(enabled) {
+    this.isMobileTouch = !!enabled;
+    if (this.isMobileTouch && this.isLocked && document.pointerLockElement) {
+      try {
+        document.exitPointerLock();
+      } catch (e) { }
+    }
+  }
+
+  /**
+   * Returns true when active gameplay controls should be accepted:
+   * - On mobile touch devices: active whenever not blocked by portrait orientation overlay.
+   * - On desktop: strictly gated by Pointer Lock on the game canvas.
+   */
+  isGameplayInputAllowed() {
+    if (typeof window !== 'undefined' && window.isPortraitBlocked) {
+      return false;
+    }
+    if (this.isMobileTouch) {
+      return true;
+    }
+    return this.isLocked && document.pointerLockElement !== null;
+  }
+
+  setVirtualMove(x = 0, z = 0) {
+    this.virtualMoveX = Math.max(-1, Math.min(1, Number(x) || 0));
+    this.virtualMoveZ = Math.max(-1, Math.min(1, Number(z) || 0));
+  }
+
+  setVirtualSprint(active) {
+    this.virtualSprint = !!active;
+  }
+
+  addTouchLookDelta(dx = 0, dy = 0) {
+    this.mouseDeltaX += dx;
+    this.mouseDeltaY += dy;
+  }
+
+  setVirtualFire(down) {
+    this.mouseButtons[0] = !!down;
+  }
+
+  setVirtualAim(down) {
+    this.mouseButtons[2] = !!down;
+  }
+
+  setVirtualKey(code, down) {
+    const isDown = !!down;
+    if (isDown && !this.keys[code]) {
+      this.justPressedKeys[code] = true;
+    }
+    this.keys[code] = isDown;
+    if (!isDown) {
+      this.justPressedKeys[code] = false;
+    }
+  }
+
+  triggerVirtualKeyPress(code) {
+    this.justPressedKeys[code] = true;
   }
 
   requestLock() {
-    if (!this.isLocked) {
-      this.canvas.requestPointerLock({
-        unadjustedMovement: true // Raw high-precision mouse input if supported
-      }).catch(() => {
-        // Fallback for browsers that don't support unadjustedMovement option
-        this.canvas.requestPointerLock();
-      });
+    if (this.isMobileTouch) {
+      // Touch devices do not use Pointer Lock (avoids mobile browser cursor lock toasts & iOS errors)
+      return;
+    }
+    if (!this.isLocked && this.canvas && typeof this.canvas.requestPointerLock === 'function') {
+      try {
+        const lockPromise = this.canvas.requestPointerLock({
+          unadjustedMovement: true // Raw high-precision mouse input if supported
+        });
+        if (lockPromise && typeof lockPromise.catch === 'function') {
+          lockPromise.catch(() => {
+            try { this.canvas.requestPointerLock(); } catch (e) { }
+          });
+        }
+      } catch (e) {
+        try { this.canvas.requestPointerLock(); } catch (err) { }
+      }
     }
   }
 

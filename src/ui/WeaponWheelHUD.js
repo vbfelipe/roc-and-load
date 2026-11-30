@@ -555,10 +555,38 @@ export class WeaponWheelHUD {
     this.arcEls = [];
     this.iconGroupEls = [];
     for (let i = 0; i < WHEEL_SLOTS.length; i++) {
-      this.wedgeEls.push(overlay.querySelector(`#ww-wedge-${i}`));
+      const wEl = overlay.querySelector(`#ww-wedge-${i}`);
+      this.wedgeEls.push(wEl);
       this.arcEls.push(overlay.querySelector(`#ww-arc-${i}`));
       this.iconGroupEls.push(overlay.querySelector(`#ww-icon-${i}`));
+
+      if (wEl) {
+        wEl.addEventListener('pointerdown', (e) => {
+          if (!this.isOpen) return;
+          e.stopPropagation();
+          e.preventDefault();
+          const slot = WHEEL_SLOTS[i];
+          this.hoveredIndex = i;
+          if (slot && this._isSlotUnlocked(slot)) {
+            if (this.sound && typeof this.sound.playWheelHoverTick === 'function') {
+              this.sound.playWheelHoverTick(!!slot.isRare);
+            }
+            this.refreshVisuals();
+            this.close(true);
+          } else {
+            this.refreshVisuals();
+          }
+        });
+      }
     }
+
+    overlay.addEventListener('pointerdown', (e) => {
+      if (!this.isOpen) return;
+      if (e.target === overlay || e.target.classList?.contains('ww-wheel-wrapper')) {
+        e.stopPropagation();
+        this.close(false);
+      }
+    });
   }
 
   _getEquippedIndex() {
@@ -609,11 +637,13 @@ export class WeaponWheelHUD {
   }
 
   _isBlockedByShopOrUnlock() {
+    const missingDesktopLock = !window.isMobileTouchMode && document.pointerLockElement === null;
     return Boolean(
+      window.isPortraitBlocked ||
       this.isSafeZoneLocked ||
       window.isPlayerInSafeZone ||
       window.isGunShopOpen ||
-      document.pointerLockElement === null ||
+      missingDesktopLock ||
       document.getElementById('hud-gun-shop')?.classList.contains('is-open')
     );
   }

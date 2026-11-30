@@ -3,7 +3,10 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>ROC AND LOAD!</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,28 +27,37 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
       background-color: #08090c;
       color: #e2e8f0;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     }
 
     #game-canvas {
-      position: absolute;
+      position: fixed;
       top: 0;
       left: 0;
       width: 100vw;
       height: 100vh;
+      width: 100dvw;
+      height: 100dvh;
       display: block;
       z-index: 1;
+      touch-action: none;
     }
 
     /* UI Overlay Layer */
     #ui-layer {
-      position: absolute;
+      position: fixed;
       top: 0;
       left: 0;
       width: 100vw;
       height: 100vh;
+      width: 100dvw;
+      height: 100dvh;
       pointer-events: none;
       z-index: 10;
       display: flex;
@@ -4478,6 +4490,665 @@
       color: #4ade80;
       border-color: rgba(74, 222, 128, 0.48);
       background: rgba(20, 83, 45, 0.35);
+    }
+
+    /* =========================================================================
+       MOBILE ORIENTATION GUARD ("FLIP YOUR SCREEN" PORTRAIT OVERLAY)
+       ========================================================================= */
+    #mobile-rotate-overlay {
+      position: fixed;
+      inset: 0;
+      width: 100dvw;
+      height: 100dvh;
+      z-index: 20000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background-color: #07090d;
+      background-image: radial-gradient(ellipse at 50% 42%, rgba(245, 158, 11, 0.10) 0%, rgba(7, 9, 13, 0.98) 72%);
+      pointer-events: auto;
+      touch-action: none;
+      text-align: center;
+    }
+
+    #mobile-rotate-overlay.is-visible {
+      display: flex;
+    }
+
+    .rotate-card {
+      max-width: 320px;
+      width: 100%;
+      padding: 28px 22px;
+      border-radius: 12px;
+      background: rgba(12, 16, 24, 0.92);
+      border: 1px solid rgba(251, 191, 36, 0.38);
+      border-left: 4px solid #f59e0b;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 30px rgba(245, 158, 11, 0.14);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .rotate-icon-stage {
+      position: relative;
+      width: 86px;
+      height: 86px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #e2e8f0;
+      margin-bottom: 4px;
+    }
+
+    .rotate-phone-svg {
+      width: 52px;
+      height: 78px;
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.75));
+      animation: rotate-phone-tilt 2.1s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+    }
+
+    @keyframes rotate-phone-tilt {
+      0%, 18% {
+        transform: rotate(0deg);
+      }
+      52%, 76% {
+        transform: rotate(-90deg);
+      }
+      100% {
+        transform: rotate(0deg);
+      }
+    }
+
+    .rotate-badge {
+      font-family: 'Chakra Petch', monospace;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: #fbbf24;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      padding: 3px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .rotate-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 1.45rem;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 0.06em;
+      color: #ffffff;
+      text-transform: uppercase;
+      margin: 0;
+    }
+
+    .rotate-desc {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.86rem;
+      line-height: 1.45;
+      color: #cbd5e1;
+      margin: 0;
+    }
+
+    .rotate-desc strong {
+      color: #fde68a;
+    }
+
+    /* =========================================================================
+       MOBILE MULTI-TOUCH GAMEPLAY HUD (#mobile-touch-hud)
+       ========================================================================= */
+    .mobile-touch-hud {
+      position: fixed;
+      inset: 0;
+      width: 100dvw;
+      height: 100dvh;
+      z-index: 880;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    .mobile-touch-hud.hidden {
+      display: none !important;
+    }
+
+    .touch-look-zone {
+      position: absolute;
+      inset: 0;
+      pointer-events: auto;
+      touch-action: none;
+      z-index: 1;
+    }
+
+    /* Top-Left Compact Pause Button */
+    .touch-pause-btn {
+      position: absolute;
+      top: max(8px, env(safe-area-inset-top, 0px) + 6px);
+      left: max(10px, env(safe-area-inset-left, 0px) + 8px);
+      width: 34px;
+      height: 34px;
+      border-radius: 7px;
+      background: rgba(10, 14, 22, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-left: 2px solid #fbbf24;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      touch-action: none;
+      cursor: pointer;
+      z-index: 5;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+
+    .touch-pause-btn:active {
+      transform: scale(0.93);
+      background: rgba(251, 191, 36, 0.25);
+    }
+
+    /* Left Virtual 360° Analog Stick */
+    .touch-stick-hit {
+      position: absolute;
+      left: max(6px, env(safe-area-inset-left, 0px));
+      bottom: max(4px, env(safe-area-inset-bottom, 0px));
+      width: clamp(148px, 38vmin, 184px);
+      height: clamp(148px, 38vmin, 184px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      touch-action: none;
+      z-index: 4;
+    }
+
+    .touch-stick-base {
+      position: relative;
+      width: clamp(104px, 27vmin, 128px);
+      height: clamp(104px, 27vmin, 128px);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(15, 23, 42, 0.32) 0%, rgba(8, 12, 20, 0.62) 100%);
+      border: 1.5px solid rgba(226, 232, 240, 0.22);
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.48), inset 0 0 16px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .touch-stick-base.is-active {
+      border-color: rgba(251, 191, 36, 0.65);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55), 0 0 18px rgba(245, 158, 11, 0.24);
+    }
+
+    .touch-stick-inner-ring {
+      position: absolute;
+      width: 54%;
+      height: 54%;
+      border-radius: 50%;
+      border: 1px dashed rgba(226, 232, 240, 0.14);
+      pointer-events: none;
+    }
+
+    .stick-dir {
+      position: absolute;
+      font-size: 8px;
+      line-height: 1;
+      color: rgba(226, 232, 240, 0.28);
+      pointer-events: none;
+    }
+
+    .stick-dir-up { top: 6px; left: 50%; transform: translateX(-50%); }
+    .stick-dir-down { bottom: 6px; left: 50%; transform: translateX(-50%); }
+    .stick-dir-left { left: 7px; top: 50%; transform: translateY(-50%); }
+    .stick-dir-right { right: 7px; top: 50%; transform: translateY(-50%); }
+
+    .touch-stick-knob {
+      position: relative;
+      width: clamp(42px, 11.2vmin, 52px);
+      height: clamp(42px, 11.2vmin, 52px);
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 32%, rgba(248, 250, 252, 0.92), rgba(148, 163, 184, 0.72));
+      border: 2px solid rgba(15, 23, 42, 0.75);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .touch-stick-base.is-active .touch-stick-knob {
+      background: radial-gradient(circle at 35% 32%, #fef3c7, #f59e0b);
+      border-color: #ffffff;
+      box-shadow: 0 4px 16px rgba(245, 158, 11, 0.55);
+    }
+
+    .touch-stick-knob-core {
+      width: 38%;
+      height: 38%;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.45);
+    }
+
+    /* Right Action Cluster (Ergonomic Thumb Arc: Fire + Reload, Sprint, Jump) */
+    .touch-right-cluster {
+      position: absolute;
+      right: max(14px, env(safe-area-inset-right, 0px) + 10px);
+      bottom: max(12px, env(safe-area-inset-bottom, 0px) + 8px);
+      width: clamp(168px, 44vmin, 198px);
+      height: clamp(168px, 44vmin, 198px);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .touch-action-btn {
+      appearance: none;
+      position: absolute;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      pointer-events: auto;
+      touch-action: none;
+      cursor: pointer;
+      color: #f8fafc;
+      background: rgba(12, 17, 28, 0.62);
+      border: 1.5px solid rgba(226, 232, 240, 0.28);
+      box-shadow: 0 5px 16px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease, opacity 0.18s ease;
+    }
+
+    .touch-btn-sub {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 7.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      line-height: 1;
+      color: rgba(226, 232, 240, 0.86);
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+
+    /* Primary FIRE Trigger */
+    .touch-btn-fire {
+      right: 6px;
+      bottom: 6px;
+      width: clamp(68px, 18.5vmin, 82px);
+      height: clamp(68px, 18.5vmin, 82px);
+      background: radial-gradient(circle, rgba(220, 38, 38, 0.42) 0%, rgba(15, 20, 30, 0.78) 78%);
+      border: 2px solid rgba(251, 191, 36, 0.78);
+      color: #fde68a;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.65), 0 0 18px rgba(245, 158, 11, 0.24);
+    }
+
+    .fire-reticle-ring {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .touch-btn-fire.is-pressed {
+      transform: scale(0.92);
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.72) 0%, rgba(185, 28, 28, 0.82) 100%);
+      border-color: #ffffff;
+      color: #ffffff;
+      box-shadow: 0 0 26px rgba(251, 191, 36, 0.65);
+    }
+
+    .touch-btn-fire.is-dimmed {
+      opacity: 0.36;
+    }
+
+    /* Secondary Arc Buttons (Reload, Sprint, Jump) */
+    .touch-btn-secondary {
+      width: clamp(46px, 12.6vmin, 54px);
+      height: clamp(46px, 12.6vmin, 54px);
+    }
+
+    .touch-btn-reload {
+      right: clamp(102px, 27.5vmin, 122px);
+      bottom: clamp(18px, 5vmin, 24px);
+    }
+
+    .touch-btn-sprint {
+      right: clamp(78px, 21vmin, 94px);
+      bottom: clamp(78px, 21vmin, 94px);
+    }
+
+    .touch-btn-jump {
+      right: clamp(14px, 4vmin, 20px);
+      bottom: clamp(102px, 27.5vmin, 122px);
+    }
+
+    .touch-btn-secondary.is-pressed,
+    .touch-btn-sprint.is-active {
+      transform: scale(0.92);
+      background: rgba(245, 158, 11, 0.34);
+      border-color: #fbbf24;
+      color: #fef3c7;
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.42);
+    }
+
+    .touch-btn-sprint.is-locked {
+      background: rgba(245, 158, 11, 0.42);
+      border-color: #fde047;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.52);
+    }
+
+    .touch-btn-reload.is-dimmed {
+      opacity: 0.42;
+    }
+
+    .touch-btn-reload.is-urgent {
+      border-color: #ef4444;
+      background: rgba(185, 28, 28, 0.55);
+      color: #fee2e2;
+      animation: pulse-reload 0.55s ease-in-out infinite alternate;
+    }
+
+    /* Contextual INTERACT Button */
+    .touch-btn-interact {
+      right: max(168px, calc(env(safe-area-inset-right, 0px) + 162px));
+      bottom: max(92px, calc(env(safe-area-inset-bottom, 0px) + 86px));
+      width: clamp(52px, 14vmin, 60px);
+      height: clamp(52px, 14vmin, 60px);
+      background: rgba(202, 138, 4, 0.38);
+      border: 2px solid #facc15;
+      color: #fef08a;
+      box-shadow: 0 0 20px rgba(250, 204, 21, 0.48);
+      animation: pulse-interact 0.65s ease-in-out infinite alternate;
+      z-index: 6;
+    }
+
+    .touch-btn-interact.hidden {
+      display: none !important;
+    }
+
+    .touch-btn-interact.is-pressed {
+      transform: scale(0.92);
+      background: rgba(250, 204, 21, 0.65);
+      color: #090c12;
+    }
+
+    /* Bottom-Center Weapon Switch / Equip Pill */
+    .touch-weapon-pill {
+      appearance: none;
+      position: absolute;
+      left: 50%;
+      bottom: max(50px, calc(env(safe-area-inset-bottom, 0px) + 46px));
+      transform: translateX(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(12, 17, 28, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.48);
+      color: #e0f2fe;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      pointer-events: auto;
+      touch-action: none;
+      cursor: pointer;
+      z-index: 5;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+    }
+
+    .touch-weapon-pill.hidden {
+      display: none !important;
+    }
+
+    .touch-weapon-pill.is-pulse-equip {
+      bottom: max(14px, calc(env(safe-area-inset-bottom, 0px) + 10px));
+      background: rgba(217, 119, 6, 0.42);
+      border-color: #fbbf24;
+      color: #fef3c7;
+      padding: 7px 16px;
+      font-size: 0.74rem;
+      animation: pulse-interact 0.65s ease-in-out infinite alternate;
+    }
+
+    /* =========================================================================
+       MOBILE LANDSCAPE UI & MENU ADAPTATION (html.is-mobile)
+       ========================================================================= */
+    html.is-mobile #perf-stats {
+      top: max(10px, env(safe-area-inset-top, 0px) + 8px);
+      left: max(52px, env(safe-area-inset-left, 0px) + 50px);
+      font-size: 0.62rem;
+      padding: 3px 7px;
+      gap: 8px;
+    }
+
+    /* Move Ammo HUD to bottom-center on mobile so right corner stays dedicated to Fire/Action buttons */
+    html.is-mobile .hud-ammo-panel {
+      right: auto;
+      left: 50%;
+      bottom: max(8px, env(safe-area-inset-bottom, 0px) + 6px);
+      transform-origin: bottom center;
+      transform: translateX(calc(-50% + var(--hud-jolt-x, 0px))) scale(0.68);
+    }
+
+    html.is-mobile .hud-tutorial-bar {
+      bottom: max(76px, calc(env(safe-area-inset-bottom, 0px) + 72px));
+      font-size: 10px;
+      padding: 4px 10px;
+    }
+
+    html.is-mobile .hud-interact-prompt {
+      pointer-events: auto;
+      cursor: pointer;
+      padding: 5px 12px;
+      font-size: 0.76rem;
+    }
+
+    html.is-mobile .hud-phone-dialogue {
+      pointer-events: auto;
+      cursor: pointer;
+      padding: max(28px, env(safe-area-inset-top, 0px) + 22px) 12px 10px;
+    }
+
+    html.is-mobile #hud-weapon-wheel.is-open {
+      pointer-events: auto;
+    }
+
+    html.is-mobile .ww-wedge {
+      cursor: pointer;
+      pointer-events: auto;
+    }
+
+    html.is-mobile .ww-wheel-wrapper,
+    html.is-mobile .ww-svg-ring {
+      width: clamp(210px, 72dvh, 320px);
+      height: clamp(210px, 72dvh, 320px);
+    }
+
+    /* Mobile Landscape Start / Pause Menu, Dialogue, Shop & Game Over Refinement */
+    @media (max-height: 520px) and (orientation: landscape) {
+      #start-modal .menu-hero-art {
+        left: 0;
+        width: 50vw;
+        max-width: 52vw;
+        background-position: 24% 12%;
+      }
+
+      #start-modal .menu-blur-dock {
+        width: 50vw;
+        max-width: 52vw;
+      }
+
+      #start-modal .menu-left-panel {
+        width: 52vw;
+        max-width: 54vw;
+        justify-content: center;
+        padding-top: 12px;
+        padding-bottom: 58px;
+        padding-left: max(1.1rem, calc(env(safe-area-inset-left, 0px) + 0.9rem));
+        padding-right: 0.8rem;
+      }
+
+      #start-modal .title-cluster {
+        margin-bottom: clamp(10px, 3vh, 18px);
+      }
+
+      #start-modal .game-logo {
+        font-size: clamp(1.35rem, 6.6dvh, 2.1rem);
+        margin-bottom: 4px;
+      }
+
+      #start-modal .tagline {
+        font-size: clamp(0.68rem, 2.8dvh, 0.86rem);
+      }
+
+      #start-modal .tactical-btn {
+        font-size: clamp(0.76rem, 3.3dvh, 0.94rem);
+        padding: clamp(8px, 2.2dvh, 12px) clamp(18px, 3.2vw, 26px);
+      }
+
+      #start-modal .exit-btn {
+        margin-top: 7px;
+      }
+
+      #start-modal .status-subtext {
+        margin-top: 7px;
+        font-size: 0.66rem;
+      }
+
+      #start-modal .menu-audio-controls {
+        left: max(1.1rem, calc(env(safe-area-inset-left, 0px) + 0.9rem));
+        bottom: max(26px, calc(env(safe-area-inset-bottom, 0px) + 22px));
+        gap: 8px;
+      }
+
+      #start-modal .audio-toggle-btn {
+        padding: 5px 9px;
+        font-size: 10px;
+      }
+
+      #start-modal .menu-footer {
+        left: max(1.1rem, calc(env(safe-area-inset-left, 0px) + 0.9rem));
+        bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) + 6px));
+        font-size: 0.56rem;
+      }
+
+      /* Compact Phone Dialogue so both speaker rows fit cleanly inside ~340px height */
+      .phone-dialogue-stack {
+        width: min(88vw, 680px);
+        gap: 6px;
+      }
+
+      .dialogue-portrait {
+        width: 54px;
+        height: 54px;
+      }
+
+      .dialogue-box {
+        min-height: 54px;
+        padding: 6px 10px 20px;
+        gap: 2px;
+      }
+
+      .dialogue-speaker {
+        font-size: 0.64rem;
+      }
+
+      .dialogue-text {
+        font-size: 0.76rem;
+        line-height: 1.3;
+      }
+
+      .dialogue-skip-hint {
+        bottom: 3px;
+        right: 8px;
+        font-size: 0.58rem;
+      }
+
+      /* Compact Top-Right Status Pills */
+      #hud-top-right-status {
+        top: max(8px, env(safe-area-inset-top, 0px) + 6px);
+        right: max(12px, env(safe-area-inset-right, 0px) + 10px);
+        transform: scale(0.86);
+        transform-origin: top right;
+      }
+
+      /* Compact Gun Shop Modal for Phone Landscape */
+      .gunshop-shell {
+        width: min(96vw, 880px);
+        height: min(94dvh, 460px);
+        max-height: 94dvh;
+        padding: 8px 12px;
+        gap: 6px;
+      }
+
+      .gunshop-header {
+        padding-bottom: 5px;
+      }
+
+      .gunshop-header-title {
+        font-size: 0.86rem;
+      }
+
+      .gunshop-balance-pill {
+        padding: 4px 9px;
+        font-size: 0.78rem;
+      }
+
+      .gunshop-close-btn {
+        width: 30px;
+        height: 30px;
+        font-size: 1rem;
+      }
+
+      .gunshop-body {
+        grid-template-columns: minmax(210px, 44%) minmax(0, 1fr);
+        gap: 8px;
+      }
+
+      .gunshop-card {
+        grid-template-columns: 54px minmax(0, 1fr) auto;
+        padding: 5px 7px;
+        gap: 6px;
+      }
+
+      .gunshop-viewport-box {
+        min-height: 82px;
+      }
+
+      .gunshop-detail-title {
+        font-size: 0.92rem;
+      }
+
+      .gunshop-stats-grid {
+        padding: 6px 8px;
+        gap: 4px 10px;
+      }
+
+      .gunshop-buy-btn,
+      .gunshop-ammo-btn {
+        padding: 7px 10px;
+        font-size: 0.72rem;
+      }
+
+      /* Game Over Panel scrollable safety on ultra-short mobile viewports */
+      .go-right-panel {
+        max-height: 100dvh;
+        overflow-y: auto;
+        padding-right: max(0.75rem, calc(env(safe-area-inset-right, 0px) + 0.6rem));
+      }
     }
   </style>
 </head>

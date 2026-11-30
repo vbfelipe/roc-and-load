@@ -1541,8 +1541,7 @@ export class IntroSequence {
       if (
         canInteractPhone &&
         this.input &&
-        this.input.isLocked &&
-        document.pointerLockElement !== null &&
+        this.input.isGameplayInputAllowed() &&
         (this.input.consumeKeyJustPressed('KeyF') || this.input.consumeKeyJustPressed('f'))
       ) {
         this.answerPhone();
@@ -1646,8 +1645,7 @@ export class IntroSequence {
         if (
           inRange &&
           this.input &&
-          this.input.isLocked &&
-          document.pointerLockElement !== null &&
+          this.input.isGameplayInputAllowed() &&
           (this.input.consumeKeyJustPressed('KeyF') || this.input.consumeKeyJustPressed('f'))
         ) {
           this._openMaintenanceDoorPermanently();
@@ -1697,8 +1695,7 @@ export class IntroSequence {
       if (
         canInteractCrate &&
         this.input &&
-        this.input.isLocked &&
-        document.pointerLockElement !== null &&
+        this.input.isGameplayInputAllowed() &&
         (this.input.consumeKeyJustPressed('KeyF') || this.input.consumeKeyJustPressed('f'))
       ) {
         if (this.hud) this.hud.setInteractVisible(false);

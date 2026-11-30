@@ -396,6 +396,11 @@ export class GunShopHUD {
     this.viewportBoxEl.addEventListener('mouseleave', () => {
       this._isViewportHovered = false;
     });
+    this.viewportBoxEl.addEventListener('click', () => {
+      if (window.isMobileTouchMode) {
+        this._isViewportHovered = !this._isViewportHovered;
+      }
+    });
 
     if (typeof ResizeObserver !== 'undefined') {
       this._resizeObserver = new ResizeObserver(() => {
@@ -746,8 +751,12 @@ export class GunShopHUD {
       this._renderer.setSize(1, 1, false);
       return;
     }
-    const w = Math.max(240, this.viewportBoxEl.clientWidth || 560);
-    const h = Math.max(160, this.viewportBoxEl.clientHeight || 320);
+    const shopDpr = window.isMobileTouchMode
+      ? Math.min(window.devicePixelRatio || 1.0, 1.75)
+      : 1.0;
+    this._renderer.setPixelRatio(shopDpr);
+    const w = Math.max(180, this.viewportBoxEl.clientWidth || 560);
+    const h = Math.max(110, this.viewportBoxEl.clientHeight || 320);
     this._renderer.setSize(w, h, false);
     this._camera.aspect = w / h;
     this._camera.updateProjectionMatrix();

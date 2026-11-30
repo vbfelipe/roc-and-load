@@ -228,13 +228,12 @@ export class PlayerController {
   }
 
   /**
-   * Updates camera orientation based on accumulated raw mouse deltas.
+   * Updates camera orientation based on accumulated raw mouse or touch deltas.
    */
   updateLook() {
     if (
       this.gameState !== 'PLAYING' ||
-      !this.input.isLocked ||
-      document.pointerLockElement === null ||
+      !this.input.isGameplayInputAllowed() ||
       (typeof window !== 'undefined' && (window.isWeaponWheelOpen || window.isGunShopOpen))
     ) {
       this.input.consumeMouseDelta();
@@ -260,8 +259,7 @@ export class PlayerController {
   fixedUpdate(subDelta) {
     if (
       this.gameState !== 'PLAYING' ||
-      !this.input.isLocked ||
-      document.pointerLockElement === null ||
+      !this.input.isGameplayInputAllowed() ||
       (typeof window !== 'undefined' && window.isGunShopOpen)
     ) {
       this.velocity.x = 0;
@@ -276,7 +274,7 @@ export class PlayerController {
       const backwardKey = this.input.isKeyDown('KeyS') || this.input.isKeyDown('ArrowDown');
       const leftKey = this.input.isKeyDown('KeyA') || this.input.isKeyDown('ArrowLeft');
       const rightKey = this.input.isKeyDown('KeyD') || this.input.isKeyDown('ArrowRight');
-      const sprintKey = this.input.isKeyDown('ShiftLeft') || this.input.isKeyDown('ShiftRight');
+      const sprintKey = this.input.isKeyDown('ShiftLeft') || this.input.isKeyDown('ShiftRight') || this.input.virtualSprint;
       const upKey = this.input.isKeyDown('Space');
       const downKey =
         this.input.isKeyDown('ControlLeft') ||
@@ -292,15 +290,20 @@ export class PlayerController {
       );
       _right.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
 
+      let moveX = this.input.virtualMoveX || 0;
+      let moveZ = this.input.virtualMoveZ || 0;
+      if (forwardKey) moveZ += 1;
+      if (backwardKey) moveZ -= 1;
+      if (rightKey) moveX += 1;
+      if (leftKey) moveX -= 1;
+
       _tempVec1.set(0, 0, 0);
-      if (forwardKey) _tempVec1.add(_forward);
-      if (backwardKey) _tempVec1.sub(_forward);
-      if (rightKey) _tempVec1.add(_right);
-      if (leftKey) _tempVec1.sub(_right);
+      if (moveZ !== 0) _tempVec1.addScaledVector(_forward, moveZ);
+      if (moveX !== 0) _tempVec1.addScaledVector(_right, moveX);
       if (upKey) _tempVec1.y += 1.0;
       if (downKey) _tempVec1.y -= 1.0;
 
-      if (_tempVec1.lengthSq() > 0) {
+      if (_tempVec1.lengthSq() > 1.0) {
         _tempVec1.normalize();
       }
 
@@ -330,13 +333,13 @@ export class PlayerController {
       return;
     }
 
-    // 1. Gather directional input relative to yaw
-    _moveDir.set(0, 0, 0);
+    // 1. Gather directional input (keyboard + proportional virtual analog stick) relative to yaw
+    _moveDir.set(this.input.virtualMoveX || 0, 0, this.input.virtualMoveZ || 0);
     const forwardKey = this.input.isKeyDown('KeyW') || this.input.isKeyDown('ArrowUp');
     const backwardKey = this.input.isKeyDown('KeyS') || this.input.isKeyDown('ArrowDown');
     const leftKey = this.input.isKeyDown('KeyA') || this.input.isKeyDown('ArrowLeft');
     const rightKey = this.input.isKeyDown('KeyD') || this.input.isKeyDown('ArrowRight');
-    const sprintKey = this.input.isKeyDown('ShiftLeft') || this.input.isKeyDown('ShiftRight');
+    const sprintKey = this.input.isKeyDown('ShiftLeft') || this.input.isKeyDown('ShiftRight') || this.input.virtualSprint;
     const jumpKey = !this.jumpSuppressed && this.input.isKeyDown('Space');
 
     if (forwardKey) _moveDir.z += 1;
@@ -344,8 +347,8 @@ export class PlayerController {
     if (leftKey) _moveDir.x -= 1;
     if (rightKey) _moveDir.x += 1;
 
-    // Normalize horizontal move direction
-    if (_moveDir.lengthSq() > 0) {
+    // Clamp horizontal move vector to unit circle while preserving gentle analog stick tilt (< 1.0)
+    if (_moveDir.lengthSq() > 1.0) {
       _moveDir.normalize();
     }
 

@@ -61,6 +61,34 @@ export class HUD {
     this.onReloadClick = fn;
   }
 
+  setInteractCallback(fn) {
+    this.onInteractClick = fn;
+  }
+
+  setDialogueSkipCallback(fn) {
+    this.onDialogueSkipClick = fn;
+  }
+
+  setMobileMode(isMobile) {
+    const mobile = !!isMobile;
+    this._isMobileMode = mobile;
+    if (this.interactPromptEl) {
+      const badge = this.interactPromptEl.querySelector('.key-badge-prompt');
+      if (badge) badge.textContent = mobile ? 'TOCAR' : 'F';
+    }
+    if (this.phoneDialogueEl) {
+      const keys = this.phoneDialogueEl.querySelectorAll('.dialogue-skip-key');
+      keys.forEach((k) => {
+        k.textContent = mobile ? 'TOCAR' : 'ESPAÇO';
+      });
+    }
+    if (this.tutorialBarEl && !this._isCombatTutorialShown) {
+      this.tutorialBarEl.innerHTML = mobile ? this._mobileMovementTutorialHtml : this._movementTutorialHtml;
+    } else if (this.tutorialBarEl && this._isCombatTutorialShown) {
+      this.tutorialBarEl.innerHTML = mobile ? this._mobileCombatTutorialHtml : this._combatTutorialHtml;
+    }
+  }
+
   _createDOM() {
     // Find ui-layer or fallback to body
     const uiLayer = document.getElementById('ui-layer') || document.body;
@@ -687,7 +715,45 @@ export class HUD {
       <span class="key-badge-prompt">F</span>
       <span class="prompt-text">INTERAGIR</span>
     `;
+    const onPromptTap = (e) => {
+      if (!window.isMobileTouchMode) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof this.onInteractClick === 'function') {
+        this.onInteractClick();
+      }
+    };
+    this.interactPromptEl.addEventListener('touchstart', onPromptTap, { passive: false });
+    this.interactPromptEl.addEventListener('click', onPromptTap);
     introHost.appendChild(this.interactPromptEl);
+
+    this._isCombatTutorialShown = false;
+
+    this._mobileMovementTutorialHtml = `
+      <span class="tut-item">
+        <span class="tut-key">ANALÓGICO</span>
+        <span class="tut-label">andar</span>
+      </span>
+      <span class="tut-item">
+        <span class="tut-key">CORRER</span>
+        <span class="tut-label">sprint</span>
+      </span>
+      <span class="tut-item">
+        <span class="tut-key">ARRASTE</span>
+        <span class="tut-label">olhar</span>
+      </span>
+    `;
+
+    this._mobileCombatTutorialHtml = `
+      <span class="tut-item">
+        <span class="tut-key">EQUIPAR</span>
+        <span class="tut-label">sacar arma</span>
+      </span>
+      <span class="tut-item">
+        <span class="tut-key">GATILHO</span>
+        <span class="tut-label">atirar / mirar</span>
+      </span>
+    `;
 
     // Delayed Opening Tutorial Bar (stores both movement & combat templates for clean reset)
     this._movementTutorialHtml = `
@@ -802,6 +868,16 @@ export class HUD {
         </div>
       </div>
     `;
+    const onDialogueTap = (e) => {
+      if (!window.isMobileTouchMode || !this._phoneDialogueActive) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof this.onDialogueSkipClick === 'function') {
+        this.onDialogueSkipClick();
+      }
+    };
+    this.phoneDialogueEl.addEventListener('touchstart', onDialogueTap, { passive: false });
+    this.phoneDialogueEl.addEventListener('click', onDialogueTap);
     introHost.appendChild(this.phoneDialogueEl);
 
     this._dialogueStackEl = this.phoneDialogueEl.querySelector('.phone-dialogue-stack');
@@ -1067,8 +1143,10 @@ export class HUD {
    * and fades it in using the same pill container and transition.
    */
   showCombatTutorialBar(visible = true) {
-    if (this.tutorialBarEl && this._combatTutorialHtml) {
-      this.tutorialBarEl.innerHTML = this._combatTutorialHtml;
+    this._isCombatTutorialShown = true;
+    const html = this._isMobileMode ? this._mobileCombatTutorialHtml : this._combatTutorialHtml;
+    if (this.tutorialBarEl && html) {
+      this.tutorialBarEl.innerHTML = html;
     }
     this.setTutorialVisible(!!visible);
   }
@@ -1077,8 +1155,10 @@ export class HUD {
    * Restores #hud-tutorial-bar back to the initial movement tutorial template.
    */
   resetTutorialBar() {
-    if (this.tutorialBarEl && this._movementTutorialHtml) {
-      this.tutorialBarEl.innerHTML = this._movementTutorialHtml;
+    this._isCombatTutorialShown = false;
+    const html = this._isMobileMode ? this._mobileMovementTutorialHtml : this._movementTutorialHtml;
+    if (this.tutorialBarEl && html) {
+      this.tutorialBarEl.innerHTML = html;
     }
   }
 

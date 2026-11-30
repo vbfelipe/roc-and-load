@@ -958,8 +958,7 @@ export class WeaponSystem {
     if (!key) return false;
     if (
       key !== 'unarmed' &&
-      (this.isControlsLocked() ||
-        (typeof document !== 'undefined' && document.pointerLockElement === null))
+      (this.isControlsLocked() || !this.input.isGameplayInputAllowed())
     ) {
       return false;
     }
@@ -1123,7 +1122,7 @@ export class WeaponSystem {
       isSilent = !!options.silent;
     }
 
-    const canSwitch = force || window.isViewmodelTunerOpen || (this.gameState === 'PLAYING' && this.input.isLocked && document.pointerLockElement !== null);
+    const canSwitch = force || window.isViewmodelTunerOpen || (this.gameState === 'PLAYING' && this.input.isGameplayInputAllowed());
     if (!canSwitch) return;
     weaponType = this._normalizeWeaponSlotKey(weaponType);
     if (!weaponType || weaponType === 'unarmed' || !this.weapons[weaponType]) return;
@@ -1189,7 +1188,7 @@ export class WeaponSystem {
 
   startReload(force = false) {
     if (this.isUnarmed || (this.isControlsLocked() && !window.isViewmodelTunerOpen)) return;
-    const canReload = force || window.isViewmodelTunerOpen || (this.gameState === 'PLAYING' && this.input.isLocked && document.pointerLockElement !== null);
+    const canReload = force || window.isViewmodelTunerOpen || (this.gameState === 'PLAYING' && this.input.isGameplayInputAllowed());
     if (!canReload) return;
     if (this.currentAmmo >= this.maxAmmo || this.isReloading) return;
 
@@ -1410,8 +1409,7 @@ export class WeaponSystem {
     // 2. Strict Game State Gate & Weapon Wheel / Shop Suppression:
     // Block weapon firing/ADS while in MENU, unlocked, during 150ms arming cooldown, or while TAB Weapon Wheel or Gun Shop is open!
     const isArmed = this.gameState === 'PLAYING' &&
-      this.input.isLocked &&
-      document.pointerLockElement !== null &&
+      this.input.isGameplayInputAllowed() &&
       performance.now() >= this.armedAt &&
       !window.isWeaponWheelOpen &&
       !window.isGunShopOpen;
@@ -1667,7 +1665,7 @@ export class WeaponSystem {
 
   fire() {
     if (this.isUnarmed || this.isControlsLocked()) return;
-    if (this.gameState !== 'PLAYING' || !this.input.isLocked || document.pointerLockElement === null || performance.now() < this.armedAt) return;
+    if (this.gameState !== 'PLAYING' || !this.input.isGameplayInputAllowed() || performance.now() < this.armedAt) return;
     if (this.isReloading) return;
 
     // Dry-Fire on Empty Click (currentAmmo === 0)

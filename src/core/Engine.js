@@ -18,10 +18,12 @@ function frontToBackOpaqueSort(a, b) {
 }
 
 export class Engine {
-  constructor(canvas) {
+  constructor(canvas, mobileManager = null) {
     this.canvas = canvas;
-    this.width = window.innerWidth;
-    this.height = window.innerHeight;
+    this.mobileManager = mobileManager;
+    const vp = this._getViewportSize();
+    this.width = vp.width;
+    this.height = vp.height;
 
     // 1. Scene
     this.scene = new THREE.Scene();
@@ -41,7 +43,7 @@ export class Engine {
       depth: true,
       stencil: false,
     });
-    this.renderer.setPixelRatio(1.0);
+    this.renderer.setPixelRatio(this._computePixelRatio());
     this.renderer.setSize(this.width, this.height);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -98,8 +100,33 @@ export class Engine {
     this.lastFpsUpdate = 0;
     this.fpsEl = document.getElementById('stat-fps');
 
-    // Window resize handler
+    // Window & mobile visualViewport resize handlers
     window.addEventListener('resize', () => this.onResize());
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => this.onResize());
+    }
+  }
+
+  _getViewportSize() {
+    const mobile = this.mobileManager || (typeof window !== 'undefined' ? window.__rocMobile : null);
+    if (mobile && mobile.isMobile && window.visualViewport) {
+      return {
+        width: Math.max(1, Math.round(window.visualViewport.width)),
+        height: Math.max(1, Math.round(window.visualViewport.height)),
+      };
+    }
+    return {
+      width: Math.max(1, window.innerWidth),
+      height: Math.max(1, window.innerHeight),
+    };
+  }
+
+  _computePixelRatio() {
+    const mobile = this.mobileManager || (typeof window !== 'undefined' ? window.__rocMobile : null);
+    if (mobile && typeof mobile.getOptimalPixelRatio === 'function') {
+      return mobile.getOptimalPixelRatio(this.width, this.height);
+    }
+    return 1.0;
   }
 
   _initEnvironment() {
@@ -239,13 +266,14 @@ export class Engine {
   }
 
   onResize() {
-    this.width = window.innerWidth;
-    this.height = window.innerHeight;
+    const vp = this._getViewportSize();
+    this.width = vp.width;
+    this.height = vp.height;
 
     this.camera.aspect = this.width / this.height;
     this.camera.updateProjectionMatrix();
 
-    this.renderer.setPixelRatio(1.0);
+    this.renderer.setPixelRatio(this._computePixelRatio());
     this.renderer.setSize(this.width, this.height);
   }
 
