@@ -659,6 +659,12 @@ export class SoundManager {
   }
 
   _initAudio() {
+    // iOS 17+ Safari: route WebAudio through the 'playback' media session so game audio
+    // plays even when the iPhone hardware Ring/Silent switch is set to Silent!
+    if (typeof navigator !== 'undefined' && navigator.audioSession) {
+      try { navigator.audioSession.type = 'playback'; } catch (e) { }
+    }
+
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext) return;
 
@@ -678,16 +684,13 @@ export class SoundManager {
     this.masterGain.connect(this.masterLimiter);
     this.masterLimiter.connect(this.ctx.destination);
 
-    // Auto-resume audio on first user gesture
+    // Auto-resume audio on user gestures (capture phase so modal stopPropagation never blocks iOS unlock)
     const resumeOnGesture = () => {
-      if (this.ctx && this.ctx.state === 'suspended') {
-        this.ctx.resume();
-      }
-      window.removeEventListener('click', resumeOnGesture);
-      window.removeEventListener('keydown', resumeOnGesture);
+      this.resume();
     };
-    window.addEventListener('click', resumeOnGesture);
-    window.addEventListener('keydown', resumeOnGesture);
+    window.addEventListener('touchend', resumeOnGesture, { capture: true, passive: true });
+    window.addEventListener('click', resumeOnGesture, { capture: true, passive: true });
+    window.addEventListener('keydown', resumeOnGesture, { capture: true, passive: true });
   }
 
   /**
@@ -1493,8 +1496,11 @@ export class SoundManager {
   }
 
   resume() {
-    if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume();
+    if (typeof navigator !== 'undefined' && navigator.audioSession && navigator.audioSession.type !== 'playback') {
+      try { navigator.audioSession.type = 'playback'; } catch (e) { }
+    }
+    if (this.ctx && (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted')) {
+      this.ctx.resume().catch?.(() => { });
     }
   }
 

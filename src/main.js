@@ -28,6 +28,8 @@ window.addEventListener('DOMContentLoaded', () => {
   const bgmStateText = document.getElementById('bgm-state-text');
   const sfxToggleBtn = document.getElementById('sfx-toggle-btn');
   const sfxStateText = document.getElementById('sfx-state-text');
+  const fsToggleBtn = document.getElementById('fs-toggle-btn');
+  const fsStateText = document.getElementById('fs-state-text');
   const uiLayer = document.getElementById('ui-layer');
   const posEl = document.getElementById('stat-pos');
   let lastPosTime = 0;
@@ -976,6 +978,7 @@ window.addEventListener('DOMContentLoaded', () => {
     }
     sound.resume();
     sound.playStartClick();
+    mobileManager.tryEnterLandscapeFullscreen();
     setGameState('PLAYING');
     input.requestLock();
 
@@ -1024,6 +1027,7 @@ window.addEventListener('DOMContentLoaded', () => {
     resetRunSession();
     introSequence.onGameStartPressed();
     sound.resume();
+    mobileManager.tryEnterLandscapeFullscreen();
     setGameState('PLAYING');
     input.requestLock();
     weaponSystem.playInitialEquip();
@@ -1103,13 +1107,40 @@ window.addEventListener('DOMContentLoaded', () => {
       e.stopPropagation();
       sound.resume();
       const newState = !sound.isSfxEnabled;
-      if (newState) {
+      if ( newState ) {
         sound.setSfxEnabled(true);
         updateSfxUi(true);
         sound.playToggleClick();
       } else {
         sound.setSfxEnabled(false);
         updateSfxUi(false);
+      }
+    });
+  }
+
+  function updateFsUi() {
+    const active = mobileManager.isFullscreenActive();
+    if (fsToggleBtn) {
+      fsToggleBtn.classList.toggle('is-on', active);
+      fsToggleBtn.classList.toggle('is-off', !active);
+    }
+    if (fsStateText) {
+      fsStateText.textContent = active ? 'ON' : 'OFF';
+    }
+  }
+
+  document.addEventListener('fullscreenchange', updateFsUi);
+  document.addEventListener('webkitfullscreenchange', updateFsUi);
+
+  if (fsToggleBtn) {
+    fsToggleBtn.addEventListener('mousedown', (e) => e.stopPropagation());
+    fsToggleBtn.addEventListener('mouseup', (e) => e.stopPropagation());
+    fsToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sound.resume();
+      mobileManager.toggleFullscreen();
+      if (sound.isSfxEnabled) {
+        sound.playToggleClick();
       }
     });
   }

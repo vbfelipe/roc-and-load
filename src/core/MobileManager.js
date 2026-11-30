@@ -136,6 +136,25 @@ export class MobileManager {
     if (window.screen && window.screen.orientation && typeof window.screen.orientation.addEventListener === 'function') {
       window.screen.orientation.addEventListener('change', handleUpdate);
     }
+
+    // Enter fullscreen as soon as the mobile user touches preloader, rotate guard, or menu
+    // so the browser is ALREADY in fullscreen before they tap JOGAR!
+    const onEarlyMobileGesture = (e) => {
+      if (!this.isMobile || this.isFullscreenActive()) return;
+      const target = e.target;
+      if (target && target.closest && target.closest('#fs-toggle-btn')) return;
+      if (
+        target &&
+        target.closest &&
+        (target.closest('#loading-screen') ||
+          target.closest('#mobile-rotate-overlay') ||
+          target.closest('#start-modal'))
+      ) {
+        this.tryEnterLandscapeFullscreen();
+      }
+    };
+    window.addEventListener('touchend', onEarlyMobileGesture, { capture: true, passive: true });
+    window.addEventListener('click', onEarlyMobileGesture, { capture: true, passive: true });
   }
 
   refresh(emitCallback = true) {
@@ -157,6 +176,7 @@ export class MobileManager {
     if (typeof document !== 'undefined') {
       const root = document.documentElement;
       root.classList.toggle('is-mobile', this.isMobile);
+      root.classList.toggle('can-fullscreen', this.isMobile && this.isFullscreenSupported());
       root.classList.toggle('is-portrait', this.isPortrait);
       root.classList.toggle('is-landscape', this.isMobile && !this.isPortrait);
       root.style.setProperty('--app-vw', `${width}px`);
@@ -178,6 +198,68 @@ export class MobileManager {
           prevPortrait,
         });
       }
+    }
+  }
+
+  isFullscreenSupported() {
+    if (typeof document === 'undefined') return false;
+    const docEl = document.documentElement;
+    return Boolean(
+      docEl &&
+      (docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.msRequestFullscreen)
+    );
+  }
+
+  isFullscreenActive() {
+    if (typeof document === 'undefined') return false;
+    return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+
+  /**
+   * Enters immersive landscape fullscreen if not already active.
+   * Entering early (on first touch in preloader/rotate/menu) lets the OS toast clear
+   * BEFORE the player presses JOGAR, while keeping JOGAR as a guaranteed fallback.
+   */
+  tryEnterLandscapeFullscreen() {
+    if (!this.isMobile || typeof document === 'undefined') return;
+    if (this.isFullscreenActive()) {
+      if (window.screen?.orientation?.lock) {
+        try { window.screen.orientation.lock('landscape').catch(() => { }); } catch (e) { }
+      }
+      return;
+    }
+
+    const docEl = document.documentElement;
+    const requestFs =
+      docEl.requestFullscreen ||
+      docEl.webkitRequestFullscreen ||
+      docEl.msRequestFullscreen;
+
+    if (requestFs) {
+      try {
+        const res = requestFs.call(docEl, { navigationUI: 'hide' });
+        if (res && typeof res.then === 'function') {
+          res
+            .then(() => {
+              if (window.screen?.orientation?.lock) {
+                window.screen.orientation.lock('landscape').catch(() => { });
+              }
+            })
+            .catch(() => { });
+        }
+      } catch (e) { }
+    }
+  }
+
+  toggleFullscreen() {
+    if (typeof document === 'undefined') return;
+    if (this.isFullscreenActive()) {
+      const exitFs = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exitFs) {
+        try { exitFs.call(document).catch?.(() => { }); } catch (e) { }
+      }
+    } else {
+      this.tryEnterLandscapeFullscreen();
     }
   }
 }
