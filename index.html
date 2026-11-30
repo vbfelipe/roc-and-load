@@ -4737,13 +4737,13 @@
       background: rgba(15, 23, 42, 0.45);
     }
 
-    /* Right Action Cluster (Ergonomic Thumb Arc: Fire + Reload, Sprint, Jump) */
+    /* Right Action Cluster (Ergonomic Thumb Arc: Fire + Reload, Sprint, ADS/Mirar, Jump) */
     .touch-right-cluster {
       position: absolute;
       right: max(14px, env(safe-area-inset-right, 0px) + 10px);
       bottom: max(12px, env(safe-area-inset-bottom, 0px) + 8px);
-      width: clamp(168px, 44vmin, 198px);
-      height: clamp(168px, 44vmin, 198px);
+      width: clamp(188px, 50vmin, 224px);
+      height: clamp(188px, 50vmin, 224px);
       pointer-events: none;
       z-index: 4;
     }
@@ -4771,21 +4771,27 @@
 
     .touch-btn-sub {
       font-family: 'Chakra Petch', sans-serif;
-      font-size: 7.5px;
+      font-size: 7px;
       font-weight: 800;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.05em;
       line-height: 1;
-      color: rgba(226, 232, 240, 0.86);
+      color: rgba(226, 232, 240, 0.88);
       text-transform: uppercase;
       pointer-events: none;
+    }
+
+    .touch-fire-sub {
+      font-size: 7.5px;
+      color: #fde68a;
+      margin-top: 1px;
     }
 
     /* Primary FIRE Trigger */
     .touch-btn-fire {
       right: 6px;
       bottom: 6px;
-      width: clamp(68px, 18.5vmin, 82px);
-      height: clamp(68px, 18.5vmin, 82px);
+      width: clamp(68px, 18.5vmin, 80px);
+      height: clamp(68px, 18.5vmin, 80px);
       background: radial-gradient(circle, rgba(220, 38, 38, 0.42) 0%, rgba(15, 20, 30, 0.78) 78%);
       border: 2px solid rgba(251, 191, 36, 0.78);
       color: #fde68a;
@@ -4811,29 +4817,35 @@
       opacity: 0.36;
     }
 
-    /* Secondary Arc Buttons (Reload, Sprint, Jump) */
+    /* 4-Button Secondary Arc (Reload, Sprint, ADS/Mirar, Jump) */
     .touch-btn-secondary {
-      width: clamp(46px, 12.6vmin, 54px);
-      height: clamp(46px, 12.6vmin, 54px);
+      width: clamp(44px, 12vmin, 50px);
+      height: clamp(44px, 12vmin, 50px);
     }
 
     .touch-btn-reload {
-      right: clamp(102px, 27.5vmin, 122px);
-      bottom: clamp(18px, 5vmin, 24px);
+      right: clamp(114px, 31vmin, 134px);
+      bottom: clamp(18px, 5.2vmin, 24px);
     }
 
     .touch-btn-sprint {
-      right: clamp(78px, 21vmin, 94px);
-      bottom: clamp(78px, 21vmin, 94px);
+      right: clamp(98px, 26.8vmin, 116px);
+      bottom: clamp(68px, 19vmin, 82px);
+    }
+
+    .touch-btn-ads {
+      right: clamp(60px, 16.6vmin, 72px);
+      bottom: clamp(104px, 28.4vmin, 122px);
     }
 
     .touch-btn-jump {
-      right: clamp(14px, 4vmin, 20px);
-      bottom: clamp(102px, 27.5vmin, 122px);
+      right: clamp(10px, 3vmin, 14px);
+      bottom: clamp(116px, 31.6vmin, 136px);
     }
 
     .touch-btn-secondary.is-pressed,
-    .touch-btn-sprint.is-active {
+    .touch-btn-sprint.is-active,
+    .touch-btn-ads.is-active {
       transform: scale(0.92);
       background: rgba(245, 158, 11, 0.34);
       border-color: #fbbf24;
@@ -4841,12 +4853,14 @@
       box-shadow: 0 0 16px rgba(245, 158, 11, 0.42);
     }
 
-    .touch-btn-sprint.is-locked {
+    .touch-btn-sprint.is-locked,
+    .touch-btn-ads.is-locked {
       background: rgba(245, 158, 11, 0.42);
       border-color: #fde047;
       box-shadow: 0 0 18px rgba(250, 204, 21, 0.52);
     }
 
+    .touch-btn-ads.is-dimmed,
     .touch-btn-reload.is-dimmed {
       opacity: 0.42;
     }
@@ -4860,16 +4874,22 @@
 
     /* Contextual INTERACT Button */
     .touch-btn-interact {
-      right: max(168px, calc(env(safe-area-inset-right, 0px) + 162px));
-      bottom: max(92px, calc(env(safe-area-inset-bottom, 0px) + 86px));
-      width: clamp(52px, 14vmin, 60px);
-      height: clamp(52px, 14vmin, 60px);
+      right: max(194px, calc(env(safe-area-inset-right, 0px) + 188px));
+      bottom: max(84px, calc(env(safe-area-inset-bottom, 0px) + 78px));
+      width: clamp(54px, 14.5vmin, 62px);
+      height: clamp(54px, 14.5vmin, 62px);
       background: rgba(202, 138, 4, 0.38);
       border: 2px solid #facc15;
       color: #fef08a;
       box-shadow: 0 0 20px rgba(250, 204, 21, 0.48);
       animation: pulse-interact 0.65s ease-in-out infinite alternate;
       z-index: 6;
+    }
+
+    .touch-btn-interact .touch-btn-sub {
+      font-size: 6.5px;
+      letter-spacing: 0.03em;
+      color: #fef08a;
     }
 
     .touch-btn-interact.hidden {
@@ -4882,17 +4902,17 @@
       color: #090c12;
     }
 
-    /* Bottom-Center Weapon Switch / Equip Pill */
+    /* Weapon Switch Pill — sits horizontally to the LEFT of the Ammo HUD (zero vertical stacking!) */
     .touch-weapon-pill {
       appearance: none;
       position: absolute;
-      left: 50%;
-      bottom: max(50px, calc(env(safe-area-inset-bottom, 0px) + 46px));
+      left: calc(50% - clamp(136px, 18.5vw, 168px));
+      bottom: max(14px, calc(env(safe-area-inset-bottom, 0px) + 12px));
       transform: translateX(-50%);
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 5px 12px;
+      padding: 6px 12px;
       border-radius: 999px;
       background: rgba(12, 17, 28, 0.78);
       border: 1px solid rgba(56, 189, 248, 0.48);
@@ -4907,14 +4927,17 @@
       cursor: pointer;
       z-index: 5;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+      transition: left 0.2s ease, bottom 0.2s ease, background 0.15s ease;
     }
 
     .touch-weapon-pill.hidden {
       display: none !important;
     }
 
+    /* When unarmed (Ammo HUD hidden), center ARMAS cleanly at bottom */
     .touch-weapon-pill.is-pulse-equip {
-      bottom: max(14px, calc(env(safe-area-inset-bottom, 0px) + 10px));
+      left: 50%;
+      bottom: max(14px, calc(env(safe-area-inset-bottom, 0px) + 12px));
       background: rgba(217, 119, 6, 0.42);
       border-color: #fbbf24;
       color: #fef3c7;
@@ -4938,15 +4961,22 @@
     html.is-mobile .hud-ammo-panel {
       right: auto;
       left: 50%;
-      bottom: max(8px, env(safe-area-inset-bottom, 0px) + 6px);
+      bottom: max(10px, env(safe-area-inset-bottom, 0px) + 8px);
       transform-origin: bottom center;
       transform: translateX(calc(-50% + var(--hud-jolt-x, 0px))) scale(0.68);
     }
 
+    /* Move Tutorial Bar to top-center on mobile so it never crowds ARMAS, Ammo HUD, or Roc's gun */
     html.is-mobile .hud-tutorial-bar {
-      bottom: max(76px, calc(env(safe-area-inset-bottom, 0px) + 72px));
-      font-size: 10px;
+      bottom: auto;
+      top: max(40px, calc(env(safe-area-inset-top, 0px) + 38px));
+      font-size: 9.5px;
       padding: 4px 10px;
+      transition: opacity 0.9s ease, transform 0.9s ease, top 0.25s ease;
+    }
+
+    html.is-mobile .hud-tutorial-bar.below-objective {
+      top: max(76px, calc(env(safe-area-inset-top, 0px) + 74px));
     }
 
     html.is-mobile .hud-interact-prompt {
@@ -4954,6 +4984,12 @@
       cursor: pointer;
       padding: 5px 12px;
       font-size: 0.76rem;
+    }
+
+    html.is-mobile .hud-reload-prompt .key-badge-prompt,
+    html.is-mobile .hud-interact-prompt .key-badge-prompt,
+    html.is-mobile .dialogue-skip-key {
+      display: none !important;
     }
 
     html.is-mobile .hud-phone-dialogue {

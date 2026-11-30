@@ -3,8 +3,9 @@
  *  - Left virtual 360° analog stick (proportional walk/strafe movement)
  *  - Right-side multi-touch free-look surface (with precision + swipe acceleration)
  *  - Fire button (tap for semi-auto, hold + drag-aim for full-auto / rotary minigun)
+ *  - ADS (Mirar) button (hybrid tap-toggle + hold + drag-aim)
  *  - Reload, Jump, and hybrid Tap-Toggle / Hold Sprint buttons
- *  - Contextual Interact button (Phone / Safe Door / Supply Crate), Weapon Wheel / Equip button, and Pause button
+ *  - Contextual Interact button (Phone / Safe Door / Supply Crate), Weapon Wheel button, and Pause button
  */
 export class MobileTouchHUD {
   constructor({
@@ -31,6 +32,7 @@ export class MobileTouchHUD {
     this.stickKnobEl = null;
 
     this.fireBtnEl = null;
+    this.adsBtnEl = null;
     this.reloadBtnEl = null;
     this.jumpBtnEl = null;
     this.sprintBtnEl = null;
@@ -53,6 +55,14 @@ export class MobileTouchHUD {
     this._fireLastX = 0;
     this._fireLastY = 0;
 
+    this._adsTouchId = null;
+    this._adsDownAt = 0;
+    this._adsToggledBeforeDown = false;
+    this._adsLastX = 0;
+    this._adsLastY = 0;
+    this.adsLocked = false;
+    this._lastTrackedWeapon = null;
+
     this._jumpTouchId = null;
     this._sprintTouchId = null;
     this._sprintDownAt = 0;
@@ -61,7 +71,6 @@ export class MobileTouchHUD {
     this._idleStickSince = 0;
 
     this._weaponTouchId = null;
-    this._weaponDownAt = 0;
     this._weaponStartX = 0;
     this._weaponStartY = 0;
     this._weaponDraggedWheel = false;
@@ -71,6 +80,7 @@ export class MobileTouchHUD {
     this._lastReloadUrgent = null;
     this._lastReloadDim = null;
     this._lastFireUnarmed = null;
+    this._lastAdsDim = null;
     this._lastInteractShown = null;
     this._lastWeaponBtnState = '';
 
@@ -122,44 +132,56 @@ export class MobileTouchHUD {
         </div>
       </div>
 
-      <!-- Bottom-Center Weapon Switch / Equip Pill -->
-      <button id="touch-btn-weapon" type="button" class="touch-weapon-pill hidden" aria-label="Trocar Arma">
+      <!-- Bottom-Center Weapon Switch / Radial Wheel Pill -->
+      <button id="touch-btn-weapon" type="button" class="touch-weapon-pill hidden" aria-label="Armas">
         <svg viewBox="0 0 28 18" width="20" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M2 7h19l3 2.5v2.5H15l-2 4H9l1.2-4H5l-2 4H1l1-9z" fill="currentColor" stroke="none"/>
         </svg>
-        <span id="touch-weapon-label">ARSENAL</span>
+        <span id="touch-weapon-label">ARMAS</span>
       </button>
 
       <!-- Contextual Interact Button (Phone / Safe Room Door / Supply Crate) -->
       <button id="touch-btn-interact" type="button" class="touch-action-btn touch-btn-interact hidden" aria-label="Interagir">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/>
           <path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/>
           <path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/>
           <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
         </svg>
-        <span class="touch-btn-sub">USAR</span>
+        <span class="touch-btn-sub">INTERAGIR</span>
       </button>
 
-      <!-- Right Action Cluster: Fire + Arc of Reload, Sprint, Jump -->
+      <!-- Right Action Cluster: Fire + 4-Button Arc (Reload, Sprint, ADS/Mirar, Jump) -->
       <div class="touch-right-cluster">
         <button id="touch-btn-jump" type="button" class="touch-action-btn touch-btn-secondary touch-btn-jump" aria-label="Pular">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="17 11 12 6 7 11"></polyline>
             <polyline points="17 17 12 12 7 17"></polyline>
           </svg>
           <span class="touch-btn-sub">PULAR</span>
         </button>
 
+        <button id="touch-btn-ads" type="button" class="touch-action-btn touch-btn-secondary touch-btn-ads" aria-label="Mirar">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="7.5"></circle>
+            <line x1="12" y1="2" x2="12" y2="6.5"></line>
+            <line x1="12" y1="17.5" x2="12" y2="22"></line>
+            <line x1="2" y1="12" x2="6.5" y2="12"></line>
+            <line x1="17.5" y1="12" x2="22" y2="12"></line>
+            <circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"></circle>
+          </svg>
+          <span class="touch-btn-sub">MIRAR</span>
+        </button>
+
         <button id="touch-btn-sprint" type="button" class="touch-action-btn touch-btn-secondary touch-btn-sprint" aria-label="Correr">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="currentColor" fill-opacity="0.22"></polygon>
           </svg>
           <span class="touch-btn-sub">CORRER</span>
         </button>
 
         <button id="touch-btn-reload" type="button" class="touch-action-btn touch-btn-secondary touch-btn-reload" aria-label="Recarregar">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
             <polyline points="21 3 21 9 15 9"></polyline>
           </svg>
@@ -168,7 +190,7 @@ export class MobileTouchHUD {
 
         <button id="touch-btn-fire" type="button" class="touch-action-btn touch-btn-fire" aria-label="Atirar">
           <div class="fire-reticle-ring">
-            <svg viewBox="0 0 36 36" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+            <svg viewBox="0 0 36 36" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
               <circle cx="18" cy="18" r="9.5"></circle>
               <circle cx="18" cy="18" r="2.6" fill="currentColor" stroke="none"></circle>
               <line x1="18" y1="3.5" x2="18" y2="8.5"></line>
@@ -177,6 +199,7 @@ export class MobileTouchHUD {
               <line x1="27.5" y1="18" x2="32.5" y2="18"></line>
             </svg>
           </div>
+          <span class="touch-btn-sub touch-fire-sub">ATIRAR</span>
         </button>
       </div>
     `;
@@ -190,6 +213,7 @@ export class MobileTouchHUD {
     this.stickKnobEl = root.querySelector('#touch-stick-knob');
 
     this.fireBtnEl = root.querySelector('#touch-btn-fire');
+    this.adsBtnEl = root.querySelector('#touch-btn-ads');
     this.reloadBtnEl = root.querySelector('#touch-btn-reload');
     this.jumpBtnEl = root.querySelector('#touch-btn-jump');
     this.sprintBtnEl = root.querySelector('#touch-btn-sprint');
@@ -202,8 +226,10 @@ export class MobileTouchHUD {
   _applyLookDelta(dx, dy) {
     if (!this.input) return;
     const speed = Math.hypot(dx, dy);
-    // Crisp 1:1 micro-aiming at low finger speed + natural turn acceleration on fast swipes
-    const accel = 3.2 + Math.min(2.6, speed * 0.085);
+    const isAiming = Boolean(this._adsTouchId !== null || this.adsLocked);
+    // Slightly finer precision while aiming down sights (ADS)
+    const sensScale = isAiming ? 0.72 : 1.0;
+    const accel = (3.2 + Math.min(2.6, speed * 0.085)) * sensScale;
     this.input.addTouchLookDelta(dx * accel, dy * accel);
   }
 
@@ -252,6 +278,20 @@ export class MobileTouchHUD {
     if (this.sprintBtnEl) {
       this.sprintBtnEl.classList.toggle('is-active', active);
       this.sprintBtnEl.classList.toggle('is-locked', this.sprintLocked);
+    }
+  }
+
+  _syncAdsState() {
+    const ws = this.weaponSystem;
+    const canAim = Boolean(ws && !ws.isUnarmed && !ws.isControlsLocked() && !ws.isReloading);
+    if (!canAim) {
+      this.adsLocked = false;
+    }
+    const active = canAim && (this._adsTouchId !== null || this.adsLocked);
+    this.input?.setVirtualAim(active);
+    if (this.adsBtnEl) {
+      this.adsBtnEl.classList.toggle('is-active', active);
+      this.adsBtnEl.classList.toggle('is-locked', canAim && this.adsLocked);
     }
   }
 
@@ -424,7 +464,63 @@ export class MobileTouchHUD {
       window.addEventListener('touchcancel', onFireEnd, { passive: true });
     }
 
-    // 4. RELOAD Button
+    // 4. ADS / MIRAR Button (Hybrid: Quick tap toggles ADS lock; Hold aims while pressed; Drag rotates camera)
+    if (this.adsBtnEl) {
+      this.adsBtnEl.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const t = e.changedTouches[0];
+        if (!t) return;
+        const ws = this.weaponSystem;
+        if (!ws || ws.isUnarmed || ws.isControlsLocked() || ws.isReloading) return;
+
+        this._adsTouchId = t.identifier;
+        this._adsDownAt = performance.now();
+        this._adsToggledBeforeDown = this.adsLocked;
+        this._adsLastX = t.clientX;
+        this._adsLastY = t.clientY;
+        this._syncAdsState();
+      }, { passive: false });
+
+      const onAdsMove = (e) => {
+        if (this._adsTouchId === null) return;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          if (t.identifier === this._adsTouchId) {
+            e.preventDefault();
+            const dx = t.clientX - this._adsLastX;
+            const dy = t.clientY - this._adsLastY;
+            this._adsLastX = t.clientX;
+            this._adsLastY = t.clientY;
+            this._applyLookDelta(dx, dy);
+            break;
+          }
+        }
+      };
+
+      const onAdsEnd = (e) => {
+        if (this._adsTouchId === null) return;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === this._adsTouchId) {
+            this._adsTouchId = null;
+            const heldMs = performance.now() - this._adsDownAt;
+            if (heldMs < 240) {
+              this.adsLocked = !this._adsToggledBeforeDown;
+            } else {
+              this.adsLocked = false;
+            }
+            this._syncAdsState();
+            break;
+          }
+        }
+      };
+
+      window.addEventListener('touchmove', onAdsMove, { passive: false });
+      window.addEventListener('touchend', onAdsEnd, { passive: true });
+      window.addEventListener('touchcancel', onAdsEnd, { passive: true });
+    }
+
+    // 5. RELOAD Button
     if (this.reloadBtnEl) {
       this.reloadBtnEl.addEventListener('touchstart', (e) => {
         e.preventDefault();
@@ -432,6 +528,8 @@ export class MobileTouchHUD {
         this.reloadBtnEl.classList.add('is-pressed');
         if (this.weaponSystem && !this.weaponSystem.isUnarmed && !this.weaponSystem.isReloading) {
           if (this.weaponSystem.currentAmmo < this.weaponSystem.maxAmmo) {
+            this.adsLocked = false;
+            this._syncAdsState();
             this.weaponSystem.startReload();
           }
         }
@@ -442,7 +540,7 @@ export class MobileTouchHUD {
       this.reloadBtnEl.addEventListener('touchcancel', clearReloadPress, { passive: true });
     }
 
-    // 5. JUMP Button (also advances Phone Dialogue if pressed during a phone call)
+    // 6. JUMP Button (also advances Phone Dialogue if pressed during a phone call)
     if (this.jumpBtnEl) {
       this.jumpBtnEl.addEventListener('touchstart', (e) => {
         e.preventDefault();
@@ -473,7 +571,7 @@ export class MobileTouchHUD {
       window.addEventListener('touchcancel', onJumpEnd, { passive: true });
     }
 
-    // 6. SPRINT Button (Hybrid: Quick tap toggles Sprint Lock; Long press holds Sprint)
+    // 7. SPRINT Button (Hybrid: Quick tap toggles Sprint Lock; Long press holds Sprint)
     if (this.sprintBtnEl) {
       this.sprintBtnEl.addEventListener('touchstart', (e) => {
         e.preventDefault();
@@ -506,7 +604,7 @@ export class MobileTouchHUD {
       window.addEventListener('touchcancel', onSprintEnd, { passive: true });
     }
 
-    // 7. Contextual INTERACT Button (Phone / Safe Room Door / Supply Crate)
+    // 8. Contextual INTERACT Button (Phone / Safe Room Door / Supply Crate)
     if (this.interactBtnEl) {
       const triggerInteract = (e) => {
         e.preventDefault();
@@ -520,13 +618,16 @@ export class MobileTouchHUD {
       this.interactBtnEl.addEventListener('click', triggerInteract);
     }
 
-    // 8. Weapon Switch / Radial Wheel Pill
+    // 9. Weapon Switch / Radial Wheel Pill (ARMAS)
     if (this.weaponBtnEl) {
       this.weaponBtnEl.addEventListener('touchstart', (e) => {
         e.preventDefault();
         e.stopPropagation();
         const t = e.changedTouches[0];
         if (!t || !this.weaponSystem) return;
+
+        this.adsLocked = false;
+        this._syncAdsState();
 
         // If unarmed and only 1 weapon unlocked (e.g. initial HK USP), draw it immediately!
         const unlockedCount = this.weaponSystem.unlockedWeapons ? this.weaponSystem.unlockedWeapons.size : 0;
@@ -538,7 +639,6 @@ export class MobileTouchHUD {
         }
 
         this._weaponTouchId = t.identifier;
-        this._weaponDownAt = performance.now();
         this._weaponStartX = t.clientX;
         this._weaponStartY = t.clientY;
         this._weaponDraggedWheel = false;
@@ -589,7 +689,7 @@ export class MobileTouchHUD {
       window.addEventListener('touchcancel', onWeaponEnd, { passive: true });
     }
 
-    // 9. Pause Button
+    // 10. Pause Button
     if (this.pauseBtnEl) {
       const triggerPause = (e) => {
         e.preventDefault();
@@ -608,16 +708,19 @@ export class MobileTouchHUD {
     this._stickTouchId = null;
     this._lookTouchId = null;
     this._fireTouchId = null;
+    this._adsTouchId = null;
     this._jumpTouchId = null;
     this._sprintTouchId = null;
     this._weaponTouchId = null;
     this.sprintLocked = false;
+    this.adsLocked = false;
 
     if (this.stickKnobEl) {
       this.stickKnobEl.style.transform = 'translate3d(0px, 0px, 0)';
     }
     this.stickBaseEl?.classList.remove('is-active');
     this.fireBtnEl?.classList.remove('is-pressed');
+    this.adsBtnEl?.classList.remove('is-active', 'is-locked');
     this.reloadBtnEl?.classList.remove('is-pressed');
     this.jumpBtnEl?.classList.remove('is-pressed');
     this.sprintBtnEl?.classList.remove('is-active', 'is-locked');
@@ -675,7 +778,7 @@ export class MobileTouchHUD {
       this.interactBtnEl.classList.toggle('hidden', !showInteract);
     }
 
-    // Sync Fire & Reload visual states with equipped weapon / ammo
+    // Sync Fire, ADS & Reload visual states with equipped weapon / ammo
     const ws = this.weaponSystem;
     if (ws) {
       const unarmedOrSafe = Boolean(ws.isUnarmed || ws.isControlsLocked());
@@ -683,9 +786,27 @@ export class MobileTouchHUD {
       const canDrawFirstGun = ws.isUnarmed && !ws.isControlsLocked() && unlockedCount > 0;
       const dimFire = unarmedOrSafe && !canDrawFirstGun;
 
+      // Auto-release ADS Lock if weapon switched, reloaded, or disarmed
+      if (this._lastTrackedWeapon !== ws.currentWeapon) {
+        this._lastTrackedWeapon = ws.currentWeapon;
+        if (this.adsLocked) {
+          this.adsLocked = false;
+          this._syncAdsState();
+        }
+      } else if ((unarmedOrSafe || ws.isReloading) && (this.adsLocked || this.input?.isMouseDown(2))) {
+        this.adsLocked = false;
+        this._syncAdsState();
+      }
+
       if (this._lastFireUnarmed !== dimFire && this.fireBtnEl) {
         this._lastFireUnarmed = dimFire;
         this.fireBtnEl.classList.toggle('is-dimmed', dimFire);
+      }
+
+      const dimAds = unarmedOrSafe || ws.isReloading;
+      if (this._lastAdsDim !== dimAds && this.adsBtnEl) {
+        this._lastAdsDim = dimAds;
+        this.adsBtnEl.classList.toggle('is-dimmed', dimAds);
       }
 
       const isUrgentReload = !unarmedOrSafe && !ws.isReloading && ws.currentAmmo === 0;
@@ -699,7 +820,7 @@ export class MobileTouchHUD {
         this.reloadBtnEl.classList.toggle('is-dimmed', isDimReload);
       }
 
-      // Sync Weapon Switch / Equip pill
+      // Sync Weapon Switch pill (consistently named ARMAS)
       const hideWeaponBtn = Boolean(
         ws.isControlsLocked() ||
         unlockedCount === 0 ||
@@ -712,9 +833,6 @@ export class MobileTouchHUD {
         this._lastWeaponBtnState = weaponStateKey;
         this.weaponBtnEl.classList.toggle('hidden', hideWeaponBtn);
         this.weaponBtnEl.classList.toggle('is-pulse-equip', needsInitialEquip);
-        if (this.weaponBtnLabelEl) {
-          this.weaponBtnLabelEl.textContent = needsInitialEquip ? 'EQUIPAR' : 'ARMAS';
-        }
       }
     }
   }

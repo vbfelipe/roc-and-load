@@ -976,7 +976,6 @@ window.addEventListener('DOMContentLoaded', () => {
     }
     sound.resume();
     sound.playStartClick();
-    mobileManager.tryEnterLandscapeFullscreen();
     setGameState('PLAYING');
     input.requestLock();
 
@@ -1025,7 +1024,6 @@ window.addEventListener('DOMContentLoaded', () => {
     resetRunSession();
     introSequence.onGameStartPressed();
     sound.resume();
-    mobileManager.tryEnterLandscapeFullscreen();
     setGameState('PLAYING');
     input.requestLock();
     weaponSystem.playInitialEquip();

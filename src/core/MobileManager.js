@@ -180,37 +180,4 @@ export class MobileManager {
       }
     }
   }
-
-  /**
-   * Attempts fullscreen + landscape orientation lock on supported mobile browsers (e.g. Android Chrome).
-   * Silently ignored on iOS Safari where Fullscreen API is restricted on iPhone.
-   */
-  tryEnterLandscapeFullscreen() {
-    if (!this.isMobile || typeof document === 'undefined') return;
-
-    const docEl = document.documentElement;
-    const requestFs =
-      docEl.requestFullscreen ||
-      docEl.webkitRequestFullscreen ||
-      docEl.msRequestFullscreen;
-
-    if (requestFs && !document.fullscreenElement && !document.webkitFullscreenElement) {
-      try {
-        const res = requestFs.call(docEl, { navigationUI: 'hide' });
-        if (res && typeof res.then === 'function') {
-          res
-            .then(() => {
-              if (window.screen?.orientation?.lock) {
-                window.screen.orientation.lock('landscape').catch(() => { });
-              }
-            })
-            .catch(() => { });
-        }
-      } catch (e) { }
-    } else if (window.screen?.orientation?.lock) {
-      try {
-        window.screen.orientation.lock('landscape').catch(() => { });
-      } catch (e) { }
-    }
-  }
 }

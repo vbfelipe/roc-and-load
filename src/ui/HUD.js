@@ -74,12 +74,12 @@ export class HUD {
     this._isMobileMode = mobile;
     if (this.interactPromptEl) {
       const badge = this.interactPromptEl.querySelector('.key-badge-prompt');
-      if (badge) badge.textContent = mobile ? 'TOCAR' : 'F';
+      if (badge) badge.textContent = 'F';
     }
     if (this.phoneDialogueEl) {
       const keys = this.phoneDialogueEl.querySelectorAll('.dialogue-skip-key');
       keys.forEach((k) => {
-        k.textContent = mobile ? 'TOCAR' : 'ESPAÇO';
+        k.textContent = 'ESPAÇO';
       });
     }
     if (this.tutorialBarEl && !this._isCombatTutorialShown) {
@@ -736,22 +736,26 @@ export class HUD {
       </span>
       <span class="tut-item">
         <span class="tut-key">CORRER</span>
-        <span class="tut-label">sprint</span>
+        <span class="tut-label">correr</span>
       </span>
       <span class="tut-item">
-        <span class="tut-key">ARRASTE</span>
-        <span class="tut-label">olhar</span>
+        <span class="tut-key">PULAR</span>
+        <span class="tut-label">pular</span>
       </span>
     `;
 
     this._mobileCombatTutorialHtml = `
       <span class="tut-item">
-        <span class="tut-key">EQUIPAR</span>
-        <span class="tut-label">sacar arma</span>
+        <span class="tut-key">ARMAS</span>
+        <span class="tut-label">trocar arma</span>
       </span>
       <span class="tut-item">
-        <span class="tut-key">GATILHO</span>
-        <span class="tut-label">atirar / mirar</span>
+        <span class="tut-key">MIRAR</span>
+        <span class="tut-label">mirar</span>
+      </span>
+      <span class="tut-item">
+        <span class="tut-key">ATIRAR</span>
+        <span class="tut-label">atirar</span>
       </span>
     `;
 
@@ -950,6 +954,9 @@ export class HUD {
     if (this._lastObjectiveVisible !== showObj) {
       this._lastObjectiveVisible = showObj;
       this._applyOverlayVisibility(this.objectiveBannerEl, showObj, { instant, fadeMs: 650, hiddenOffsetY: -8, centerX: true });
+    }
+    if (this.tutorialBarEl) {
+      this.tutorialBarEl.classList.toggle('below-objective', showObj);
     }
 
     const showInteract = this._interactActive && this._gameplayActive;
@@ -1294,7 +1301,8 @@ export class HUD {
 
     if (skipHintText !== undefined && snap.skipHintText !== skipHintText) {
       snap.skipHintText = skipHintText;
-      const actionLabel = String(skipHintText).replace(/^\[ESPAÇO\]\s*/i, '');
+      const rawLabel = String(skipHintText).replace(/^\[ESPAÇO\]\s*/i, '');
+      const actionLabel = this._isMobileMode ? 'AVANÇAR ▸' : rawLabel;
       if (this._dialogueCallerHintActionEl) {
         this._dialogueCallerHintActionEl.textContent = actionLabel;
       }
