@@ -460,7 +460,7 @@ window.addEventListener('DOMContentLoaded', () => {
   window.__rocTriggerDeath = triggerCheatDeath;
 
   let lastMeleeHitAt = -Infinity;
-  const MELEE_HIT_GRACE_MS = 320;
+  const MELEE_HIT_GRACE_MS = 480;
 
   zombieManager.onPlayerHit = (attacker) => {
     if (gameState !== 'PLAYING' || player.hp <= 0 || player.isGodMode) return;
@@ -469,7 +469,7 @@ window.addEventListener('DOMContentLoaded', () => {
     lastMeleeHitAt = now;
 
     const arch = String(attacker?.archetype || '').toLowerCase();
-    const hitDamage = arch === 'man' ? 26 : (arch === 'woman' ? 18 : 25);
+    const hitDamage = arch === 'man' ? 16 : (arch === 'woman' ? 11 : 14);
     const remainingHp = player.takeDamage(hitDamage);
     if (typeof hud.setHealth === 'function') {
       hud.setHealth(remainingHp, player.maxHp);
@@ -508,7 +508,7 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  zombieManager.onPlayerRadiationBurst = (burstDamage = 28) => {
+  zombieManager.onPlayerRadiationBurst = (burstDamage = 20) => {
     if (gameState !== 'PLAYING' || player.hp <= 0 || player.isGodMode) return;
     const remainingHp = player.takeDamage(burstDamage, {
       punch: true,

@@ -941,13 +941,13 @@ export class DevToolsModal {
       this.refreshZombiesTab();
     });
     this.overlay.querySelector('#dt-zt-rad-drain-slider').addEventListener('input', (e) => {
-      const minVal = parseFloat(e.target.value) || 6.0;
+      const minVal = parseFloat(e.target.value) || 4.0;
       HAZMAT_RADIATION_CONFIG.passiveDrainMin = minVal;
-      HAZMAT_RADIATION_CONFIG.passiveDrainMax = minVal + 3.5;
+      HAZMAT_RADIATION_CONFIG.passiveDrainMax = minVal + 2.8;
       this.refreshZombiesTab();
     });
     this.overlay.querySelector('#dt-zt-rad-burst-slider').addEventListener('input', (e) => {
-      HAZMAT_RADIATION_CONFIG.skillBurstDamage = parseFloat(e.target.value) || 30.0;
+      HAZMAT_RADIATION_CONFIG.skillBurstDamage = parseFloat(e.target.value) || 20.0;
       this.refreshZombiesTab();
     });
 

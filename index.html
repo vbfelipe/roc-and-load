@@ -5188,13 +5188,176 @@
         padding: 7px 10px;
         font-size: 0.72rem;
       }
+    }
 
-      /* Game Over Panel scrollable safety on ultra-short mobile viewports */
-      .go-right-panel {
-        max-height: 100dvh;
-        overflow-y: auto;
-        padding-right: max(0.75rem, calc(env(safe-area-inset-right, 0px) + 0.6rem));
-      }
+    /* =========================================================================
+       MOBILE GAME OVER SCREEN — SINGLE-SCREEN ZERO-CLIP LANDSCAPE FIT
+       Covers all phones (including >900px wide flagships via html.is-mobile)
+       ========================================================================= */
+    html.is-mobile #game-over-screen .go-hero-art {
+      left: 0;
+      width: 44vw;
+      max-width: 45vw;
+      background-position: 46% center;
+    }
+
+    html.is-mobile #game-over-screen .go-right-panel {
+      --go-mobile-gap: clamp(5px, 1.45dvh, 8px);
+      width: 56vw;
+      max-width: 57vw;
+      height: 100dvh;
+      max-height: 100dvh;
+      justify-content: flex-start;
+      padding-top: max(8px, calc(env(safe-area-inset-top, 0px) + 6px));
+      padding-bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) + 6px));
+      padding-left: 0.5rem;
+      padding-right: max(0.9rem, calc(env(safe-area-inset-right, 0px) + 0.7rem));
+      gap: var(--go-mobile-gap);
+      overflow-y: auto;
+    }
+
+    html.is-mobile #game-over-screen .go-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      padding: 0 0 1px 0;
+    }
+
+    html.is-mobile #game-over-screen .go-title {
+      font-size: clamp(1.7rem, 7.4dvh, 2.4rem);
+      line-height: 0.88;
+    }
+
+    html.is-mobile #game-over-screen .go-subtitle {
+      font-size: clamp(0.68rem, 2.75dvh, 0.88rem);
+      letter-spacing: 0.07em;
+    }
+
+    /* 4x1 horizontal KPI strip with harmonized 6px column rhythm */
+    html.is-mobile #game-over-screen .go-hero-strip {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    html.is-mobile #game-over-screen .go-kpi-card {
+      padding: clamp(5px, 1.25dvh, 7px) 6px;
+      gap: 2px;
+      border-left-width: 2px;
+      clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%);
+    }
+
+    html.is-mobile #game-over-screen .go-kpi-top {
+      gap: 3px;
+      margin-bottom: 2px;
+    }
+
+    html.is-mobile #game-over-screen .go-kpi-icon svg {
+      width: 10px;
+      height: 10px;
+    }
+
+    html.is-mobile #game-over-screen .go-kpi-label {
+      font-size: clamp(0.38rem, 0.92vw, 0.45rem);
+      letter-spacing: 0.015em;
+    }
+
+    html.is-mobile #game-over-screen .go-kpi-value {
+      font-size: clamp(0.86rem, 3.5dvh, 1.15rem);
+      line-height: 1.04;
+    }
+
+    html.is-mobile #game-over-screen .go-kpi-value.is-mono {
+      font-size: clamp(0.80rem, 3.2dvh, 1.05rem);
+    }
+
+    html.is-mobile #game-over-screen .go-kpi-sub {
+      font-size: clamp(0.39rem, 0.9vw, 0.45rem);
+      letter-spacing: 0;
+    }
+
+    /* Harmonized Section Plates (Threats & Arsenal) */
+    html.is-mobile #game-over-screen .go-section-card {
+      padding: clamp(5px, 1.25dvh, 7px) 8px;
+      gap: clamp(4px, 1.0dvh, 6px);
+      border-left-width: 2px;
+      clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%);
+    }
+
+    html.is-mobile #game-over-screen .go-section-head {
+      flex-wrap: nowrap;
+      gap: 6px;
+    }
+
+    html.is-mobile #game-over-screen .go-section-title {
+      font-size: 0.48rem;
+      letter-spacing: 0.05em;
+    }
+
+    html.is-mobile #game-over-screen .go-hs-pill,
+    html.is-mobile #game-over-screen .go-arsenal-count {
+      font-size: 0.45rem;
+      padding: 1px 5px;
+    }
+
+    html.is-mobile #game-over-screen .go-seg-bar-track {
+      height: 4px;
+    }
+
+    html.is-mobile #game-over-screen .go-archetype-row {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    html.is-mobile #game-over-screen .go-arch-chip {
+      padding: 3px 5px;
+      gap: 3px;
+      border-left-width: 2px;
+    }
+
+    html.is-mobile #game-over-screen .go-arch-name {
+      font-size: 0.42rem;
+      letter-spacing: 0.02em;
+    }
+
+    html.is-mobile #game-over-screen .go-arch-count {
+      font-size: 0.56rem;
+    }
+
+    /* Harmonized 4x2 Arsenal Shelf */
+    html.is-mobile #game-over-screen .go-arsenal-grid {
+      gap: 6px;
+    }
+
+    html.is-mobile #game-over-screen .go-gun-card {
+      padding: 3px 4px;
+      gap: 2px;
+    }
+
+    html.is-mobile #game-over-screen .go-gun-svg {
+      height: clamp(13px, 3.6dvh, 19px);
+    }
+
+    html.is-mobile #game-over-screen .go-gun-name {
+      font-size: 0.40rem;
+      letter-spacing: 0.01em;
+    }
+
+    html.is-mobile #game-over-screen .go-gun-star {
+      top: 1px;
+      right: 3px;
+      font-size: 0.42rem;
+    }
+
+    /* Action Buttons (SAIR & JOGAR NOVAMENTE) aligned on exact same rhythm */
+    html.is-mobile #game-over-screen .go-actions {
+      gap: 6px;
+      margin-top: 0;
+    }
+
+    html.is-mobile #game-over-screen .go-actions .go-tactical-btn {
+      padding: clamp(6px, 1.85dvh, 9px) 10px;
+      font-size: clamp(0.62rem, 2.4dvh, 0.78rem);
+      letter-spacing: 0.05em;
     }
   </style>
 </head>

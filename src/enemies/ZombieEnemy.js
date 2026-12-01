@@ -31,7 +31,7 @@ const _hitboxMeta = new WeakMap();
 const _HB_WIDTH = 0.42;
 const _HB_HEIGHT = 0.044;
 const _HB_RIM_PAD = 0.012;
-const _HB_HEAD_CLEARANCE = 0.26;
+const _HB_HEAD_CLEARANCE = 0.28;
 const _HB_CHIP_DURATION = 0.22;
 const _HB_DEATH_HOLD_SECONDS = 0.65;
 const _HB_DEATH_FADE_SECONDS = 0.45;
@@ -69,11 +69,11 @@ export const WALK_CALIBRATION = {
  */
 export const HAZMAT_RADIATION_CONFIG = {
   auraRadius: 6.0,
-  passiveDrainMin: 6.0,
-  passiveDrainMax: 9.5,
+  passiveDrainMin: 4.0,
+  passiveDrainMax: 6.8,
   skillTriggerRadius: 1.85,
   skillBurstRadius: 2.35,
-  skillBurstDamage: 30.0,
+  skillBurstDamage: 20.0,
   skillCooldown: 2.8,
   showVisualAura: false,
 };
@@ -1238,16 +1238,22 @@ export class ZombieEnemy {
       };
     };
 
-    // 1. Tight Head Cranial Ellipsoid Hitbox (covers face, brow, crown & back of skull, red wireframe, 1-hit kill)
+    const isHazmat = !!this.isHazmat || this.archetype === 'hazmat';
+    const isMan = this.archetype === 'man';
+    const heightScale = Math.max(1.0, Math.min(1.15, this.targetHeight / 2.02));
+    const headSizeScale = heightScale * (isHazmat ? 1.10 : 1.0);
+    const bodyBulkScale = heightScale * (isHazmat ? 1.14 : (isMan ? 1.04 : 1.0));
+    const limbBulkScale = Math.max(1.0, Math.min(1.12, this.targetHeight / 2.02)) * (isHazmat ? 1.16 : (isMan ? 1.05 : 1.0));
+
+    // 1. Generous Arcade Head Hurtbox Ellipsoid (covers jaw, chin, ears, neck-line, skull & Hazmat hood, red wireframe)
     const headParent = this._headBone || this.model;
     const headInvScale = getInvScale(headParent);
-    const headSizeScale = Math.max(0.98, Math.min(1.12, this.targetHeight / 2.02));
     const headGeo = new THREE.SphereGeometry(1.0, 10, 8);
     this.headHitbox = registerHitbox(headParent, headGeo, 'HeadHitbox', 'head', 0xff3b30);
     this.headHitbox.scale.set(
-      0.125 * headSizeScale * headInvScale,
-      0.145 * headSizeScale * headInvScale,
-      0.160 * headSizeScale * headInvScale
+      0.190 * headSizeScale * headInvScale,
+      0.205 * headSizeScale * headInvScale,
+      0.210 * headSizeScale * headInvScale
     );
 
     if (this._headBone) {
@@ -1265,7 +1271,7 @@ export class ZombieEnemy {
         if (span.length() > 0.04) {
           hasHeadTop = true;
           headUp.copy(span).normalize();
-          centerWorld.copy(headPos).lerp(headTopPos, 0.52);
+          centerWorld.copy(headPos).lerp(headTopPos, 0.45);
         }
       }
 
@@ -1284,14 +1290,14 @@ export class ZombieEnemy {
           this._headBone.getWorldQuaternion(_tmpQuatB);
           headUp.set(0, 1, 0).applyQuaternion(_tmpQuatB).normalize();
         }
-        centerWorld.copy(headPos).addScaledVector(headUp, 0.135);
+        centerWorld.copy(headPos).addScaledVector(headUp, 0.115);
       }
 
       const faceForward = rootForwardWorld.clone().addScaledVector(headUp, -rootForwardWorld.dot(headUp));
       if (faceForward.lengthSq() < 1e-5) faceForward.copy(rootForwardWorld);
       faceForward.normalize();
-      // Shift center slightly back toward skull core so front face & full occiput stay covered
-      centerWorld.addScaledVector(faceForward, -0.015 * headSizeScale);
+      // Keep front face/jaw & full occiput symmetrically enclosed
+      centerWorld.addScaledVector(faceForward, -0.010 * headSizeScale);
 
       const headBasis = makeAlignedQuat(headUp);
       headParent.getWorldQuaternion(_tmpQuatB).invert();
@@ -1303,7 +1309,7 @@ export class ZombieEnemy {
       this.headHitbox.position.set(0, (this.targetHeight - 0.14) * headInvScale, 0);
     }
 
-    // 2. Upper Torso / Chest & Shoulders (Spine1 -> Neck, -0.04m lower extension, width 0.35m, depth 0.24m)
+    // 2. Upper Torso / Chest & Shoulders (closes shoulder/collar/armpit silhouette gaps)
     const chestParent = this._spine2Bone || this._spine1Bone || this._spineBone || this.model;
     const chestInvScale = getInvScale(chestParent);
     const chestBottomBone = this._spine1Bone || this._spineBone || this._spine2Bone || this._hipsBone || chestParent;
@@ -1319,13 +1325,14 @@ export class ZombieEnemy {
       chestDir.set(0, 1, 0).applyQuaternion(_tmpQuatA);
     }
     chestDir.normalize();
-    pChestBot.addScaledVector(chestDir, -0.04);
+    pChestBot.addScaledVector(chestDir, -0.06);
+    pChestTop.addScaledVector(chestDir, 0.03);
 
-    const chestHeight = Math.max(0.32, pChestBot.distanceTo(pChestTop));
+    const chestHeight = Math.max(0.35, pChestBot.distanceTo(pChestTop));
     const chestGeo = new THREE.BoxGeometry(
-      0.35 * chestInvScale,
+      0.44 * bodyBulkScale * chestInvScale,
       chestHeight * chestInvScale,
-      0.24 * chestInvScale
+      0.30 * bodyBulkScale * chestInvScale
     );
     const chestMesh = registerHitbox(chestParent, chestGeo, 'ChestHitbox', 'body', 0x22d3ee);
     this.bodyHitbox = chestMesh;
@@ -1338,7 +1345,7 @@ export class ZombieEnemy {
     chestParent.worldToLocal(chestMid);
     chestMesh.position.copy(chestMid);
 
-    // 3. Lower Torso / Abdomen & Pelvis (0.06m below hip-socket line -> Spine1/Spine2, width 0.33m, depth 0.23m)
+    // 3. Lower Torso / Abdomen & Pelvis (overlaps chest so hunched sprinting never opens a waist gap)
     const pelvisParent = this._hipsBone || this._spineBone || this.model;
     const pelvisInvScale = getInvScale(pelvisParent);
     const pelvisTopBone = this._spine1Bone || this._spine2Bone || this._spineBone || pelvisParent;
@@ -1363,14 +1370,14 @@ export class ZombieEnemy {
     }
     pelvisDir.normalize();
 
-    const pPelvisBot = pHipLine.clone().addScaledVector(pelvisDir, -0.06);
-    pPelvisTop.addScaledVector(pelvisDir, 0.02);
+    const pPelvisBot = pHipLine.clone().addScaledVector(pelvisDir, -0.08);
+    pPelvisTop.addScaledVector(pelvisDir, 0.05);
 
-    const pelvisHeight = Math.max(0.24, pPelvisBot.distanceTo(pPelvisTop));
+    const pelvisHeight = Math.max(0.28, pPelvisBot.distanceTo(pPelvisTop));
     const pelvisGeo = new THREE.BoxGeometry(
-      0.33 * pelvisInvScale,
+      0.41 * bodyBulkScale * pelvisInvScale,
       pelvisHeight * pelvisInvScale,
-      0.23 * pelvisInvScale
+      0.29 * bodyBulkScale * pelvisInvScale
     );
     const pelvisMesh = registerHitbox(pelvisParent, pelvisGeo, 'PelvisHitbox', 'body', 0x22d3ee);
 
@@ -1419,17 +1426,17 @@ export class ZombieEnemy {
       return limbMesh;
     };
 
-    // Left & Right Arms (~0.075m radius; +0.07m wrist extension to cover hands)
-    addLimbSegment(leftArm, leftForeArm, 'LeftUpperArmHitbox', 0.075, 0);
-    addLimbSegment(leftForeArm, leftHand, 'LeftForeArmHitbox', 0.068, 0.07);
-    addLimbSegment(rightArm, rightForeArm, 'RightUpperArmHitbox', 0.075, 0);
-    addLimbSegment(rightForeArm, rightHand, 'RightForeArmHitbox', 0.068, 0.07);
+    // Left & Right Arms (generous sleeve + +0.09m wrist extension so full hands/fingers are covered)
+    addLimbSegment(leftArm, leftForeArm, 'LeftUpperArmHitbox', 0.105 * limbBulkScale, 0.02);
+    addLimbSegment(leftForeArm, leftHand, 'LeftForeArmHitbox', 0.095 * limbBulkScale, 0.09);
+    addLimbSegment(rightArm, rightForeArm, 'RightUpperArmHitbox', 0.105 * limbBulkScale, 0.02);
+    addLimbSegment(rightForeArm, rightHand, 'RightForeArmHitbox', 0.095 * limbBulkScale, 0.09);
 
-    // Left & Right Legs (~0.095m thigh, ~0.082m shin; +0.04m ankle/foot extension)
-    addLimbSegment(leftUpLeg, leftLeg, 'LeftThighHitbox', 0.095, 0);
-    addLimbSegment(leftLeg, leftFoot, 'LeftShinHitbox', 0.082, 0.04);
-    addLimbSegment(rightUpLeg, rightLeg, 'RightThighHitbox', 0.095, 0);
-    addLimbSegment(rightLeg, rightFoot, 'RightShinHitbox', 0.082, 0.04);
+    // Left & Right Legs (full thigh/shin silhouette + +0.06m ankle/foot extension)
+    addLimbSegment(leftUpLeg, leftLeg, 'LeftThighHitbox', 0.128 * limbBulkScale, 0.02);
+    addLimbSegment(leftLeg, leftFoot, 'LeftShinHitbox', 0.108 * limbBulkScale, 0.06);
+    addLimbSegment(rightUpLeg, rightLeg, 'RightThighHitbox', 0.128 * limbBulkScale, 0.02);
+    addLimbSegment(rightLeg, rightFoot, 'RightShinHitbox', 0.108 * limbBulkScale, 0.06);
   }
 
   setCamera(camera) {

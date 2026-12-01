@@ -776,11 +776,18 @@ export class WeaponSystem {
 
     const first = zHits[0];
     if ((first.object?.userData?.zone || first.object?.userData?.part) !== 'head') {
+      const firstZombie = this.zombieManager.resolveHitboxTarget?.(first.object)?.zombie || null;
       for (let i = 1; i < zHits.length; i++) {
         const alt = zHits[i];
-        if (alt.distance - first.distance > 0.06) break;
+        const distGap = alt.distance - first.distance;
+        if (distGap > 0.55) break;
         if ((alt.object?.userData?.zone || alt.object?.userData?.part) === 'head') {
-          return alt;
+          const altZombie = this.zombieManager.resolveHitboxTarget?.(alt.object)?.zombie || null;
+          // Promote to headshot if the ray passes through this SAME zombie's raised arm/shoulder/collar
+          // into its head (up to 0.55m), or if grazing tightly overlapping zombies (up to 0.14m).
+          if ((firstZombie && altZombie === firstZombie) || distGap <= 0.14) {
+            return alt;
+          }
         }
       }
     }
