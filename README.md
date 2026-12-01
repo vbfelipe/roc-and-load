@@ -1,7 +1,7 @@
 <div align="center">
   <a><img src="./public/favicon.svg" alt="ROC AND LOAD! Logo" width="84" height="84" /></a>
   <h1>ROC AND LOAD!</h1>
-  <p><strong>A fast, browser-native 3D zombie survival shooter built from scratch in vanilla JavaScript, Three.js, and Web Audio — playable on Desktop and Mobile.</strong></p>
+  <p><strong>A fast, browser-native 3D zombie survival shooter built from scratch with JavaScript, Three.js, and Web Audio — playable on Desktop and Mobile.</strong></p>
 
   <p>
     <a href="https://vbfelipe.github.io/roc-and-load/">
@@ -64,8 +64,8 @@ Built without a heavy game engine or UI framework, the entire project is enginee
 - **Responsive Touch Controls (`src/ui/MobileTouchHUD.js`, `src/core/MobileManager.js`)**: Automatically detects touch phones/tablets, enforces a clean landscape orientation guard in portrait mode, bypasses desktop Pointer Lock seamlessly, and renders a multi-touch HUD (proportional virtual analog stick, drag-to-look, `ATIRAR`, `MIRAR` ADS, `RELOAD`, `CORRER`, `PULAR`, `ARMAS`, contextual `INTERAGIR`, and Pause).
 - **Fullscreen & Installable PWA (`public/manifest.json`)**: Engages fullscreen smoothly on first interaction, provides a dedicated fullscreen toggle, and ships full SVG/PNG/ICO/`apple-touch-icon` artwork for Home Screen installation.
 
-### 8. Live In-Game Developer Console (`F7` / `F8` / `F9`)
-- **Unified Master DevTools (`src/ui/DevToolsModal.js`)**: Press `F7` (Lighting), `F8` (Viewmodel), or `F9` (Zombies & Waves) to dock a real-time tuner for ambient/key lights and tone-mapping exposure (also exposed via `window.lights`), weapon offsets, hitbox wireframe toggling, animation playback, Hazmat radiation tuning, instant wave triggers, and noclip/fly God Mode.
+### 8. Live In-Game Developer Console (`F9`)
+- **Unified Master DevTools (`src/ui/DevToolsModal.js`)**: Press `F9` in-game to dock a real-time tuner with tabs for Lighting (ambient/key lights and tone-mapping exposure, also exposed via `window.lights`), Viewmodel (weapon offsets), and Zombies (hitbox wireframes, animation playback, Hazmat radiation tuning, instant wave triggers, and noclip/fly God Mode).
 
 ---
 
@@ -111,7 +111,7 @@ Earn cash by eliminating infected (with headshot bonuses) and spend it at the Sa
 | **Switch Weapon** | `Tab` (Radial Wheel) / `Scroll` / `1`–`8` | `ARMAS` Button (Touch Radial Wheel) |
 | **Interact (Phone / Door / Shop)** | `F` | Contextual `INTERAGIR` Button / Tap Prompt |
 | **Pause / Close Menu** | `Esc` | `II` Pause Button |
-| **Developer Console** | `F7` (Lighting) / `F8` (Viewmodel) / `F9` (Zombies) | — |
+| **Developer Console** | `F9` | — |
 
 ---
 
