@@ -1,7 +1,7 @@
 <div align="center">
-  <img src="./public/favicon.svg" alt="ROC AND LOAD! Logo" width="84" height="84" />
+  <a><img src="./public/favicon.svg" alt="ROC AND LOAD! Logo" width="84" height="84" /></a>
   <h1>ROC AND LOAD!</h1>
-  <p><strong>A high-FPS 3D tactical zombie survival FPS built from scratch in vanilla JavaScript, Three.js, and Web Audio — playable on both Desktop and Mobile browsers.</strong></p>
+  <p><strong>A fast, browser-native 3D zombie survival shooter built from scratch in vanilla JavaScript, Three.js, and Web Audio — playable on Desktop and Mobile.</strong></p>
 
   <p>
     <a href="https://vbfelipe.github.io/roc-and-load/">
@@ -10,12 +10,12 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/Three.js-0.186-000000?style=flat-square&logo=threedotjs" alt="Three.js" />
-    <img src="https://img.shields.io/badge/BVH-three--mesh--bvh-1e293b?style=flat-square" alt="three-mesh-bvh" />
-    <img src="https://img.shields.io/badge/Vite-8.3-646cff?style=flat-square&logo=vite&logoColor=white" alt="Vite" />
-    <img src="https://img.shields.io/badge/Audio-Web_Audio_API-0f172a?style=flat-square" alt="Web Audio API" />
-    <img src="https://img.shields.io/badge/Platform-Desktop_%26_Mobile_Touch-10b981?style=flat-square" alt="Desktop and Mobile" />
-    <img src="https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square" alt="MIT License" />
+    <a><img src="https://img.shields.io/badge/Three.js-0.186-000000?style=flat-square&logo=threedotjs" alt="Three.js" /></a>
+    <a><img src="https://img.shields.io/badge/BVH-three--mesh--bvh-1e293b?style=flat-square" alt="three-mesh-bvh" /></a>
+    <a><img src="https://img.shields.io/badge/Vite-8.3-646cff?style=flat-square&logo=vite&logoColor=white" alt="Vite" /></a>
+    <a><img src="https://img.shields.io/badge/Audio-Web_Audio_API-0f172a?style=flat-square" alt="Web Audio API" /></a>
+    <a><img src="https://img.shields.io/badge/Platform-Desktop_%26_Mobile_Touch-10b981?style=flat-square" alt="Desktop and Mobile" /></a>
+    <a><img src="https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square" alt="MIT License" /></a>
   </p>
 </div>
 
@@ -112,104 +112,6 @@ Earn cash by eliminating infected (with headshot bonuses) and spend it at the Sa
 | **Interact (Phone / Door / Shop)** | `F` | Contextual `INTERAGIR` Button / Tap Prompt |
 | **Pause / Close Menu** | `Esc` | `II` Pause Button |
 | **Developer Console** | `F7` (Lighting) / `F8` (Viewmodel) / `F9` (Zombies) | — |
-
----
-
-## System Architecture
-
-```mermaid
-flowchart LR
-  Main["main.js<br/>Game State & Wiring"] --> Engine["Engine.js<br/>Single-Pass WebGL + 180Hz Loop"]
-  Main --> World["WarehouseBuilder.js<br/>Procedural Office + BVH"]
-  Main --> Intro["IntroSequence.js<br/>Narrative, Blast & Safe Room"]
-  Main --> Player["PlayerController.js<br/>Capsule BVH + Springs"]
-  Main --> Weapons["WeaponSystem.js<br/>Hitscan, Ballistics & Pools"]
-  Weapons --> Viewmodel["WeaponViewmodel.js<br/>8 Animated 3D Firearms"]
-  Main --> Zombies["ZombieManager.js<br/>Pools, 4-State AI & Hordes"]
-  Zombies --> Enemy["ZombieEnemy / Man / Hazmat<br/>11-Bone Hitboxes & Health Bars"]
-  Main --> Audio["SoundManager.js<br/>Procedural + Spatial Web Audio"]
-  Main --> UI["HUD / GunShopHUD / WeaponWheelHUD<br/>MobileTouchHUD / DevToolsModal"]
-```
-
-### Project Structure
-
-```text
-rocAndLoad/
-├── index.html                        # Entry shell, HUD markup & responsive desktop/mobile styles
-├── vite.config.js                    # Vite build config (relative ./ base for GitHub Pages)
-├── package.json                      # Dependencies & dev/build/deploy scripts
-├── public/
-│   ├── manifest.json                 # Fullscreen landscape PWA manifest
-│   ├── favicon.{svg,ico}, icon-*.png # Vector & raster favicon / Apple Touch / PWA icon set
-│   ├── models/                       # Weapon GLBs, Zombie FBX/GLB rigs & interactive props
-│   └── sounds/                       # Preloaded weapon, zombie vocal & BGM audio assets
-└── src/
-    ├── main.js                       # Boot sequence, state machine, HUD/audio/combat orchestration
-    ├── core/
-    │   ├── Engine.js                 # WebGLRenderer, Early-Z sort, PMREM IBL, 180Hz sub-step loop
-    │   ├── NightOfficeEnvironment.js # Procedural vertex-colored night-office IBL dome
-    │   ├── InputManager.js           # Unified Keyboard/Mouse + Pointer Lock + Virtual Touch bridge
-    │   ├── MobileManager.js          # Touch detection, portrait guard, fullscreen & DPI budget
-    │   ├── ObjectPool.js             # Zero-GC reusable object pool
-    │   └── SoundManager.js           # Procedural Web Audio synthesizer, spatial vocals & BGM
-    ├── world/
-    │   ├── WarehouseBuilder.js       # Procedural corporate office, props & merged BVH colliders
-    │   └── DecalManager.js           # Pooled blood bursts, wall/floor splatter & impact decals
-    ├── player/
-    │   ├── PlayerController.js       # Capsule BVH physics, movement, recoil, HP & God Mode fly
-    │   └── Spring.js                 # Analytical spring damper for camera/weapon feel
-    ├── weapons/
-    │   ├── WeaponSystem.js           # 8-weapon hitscan, buckshot pellets, pools & damage logic
-    │   └── WeaponViewmodel.js        # First-person rigs, ADS, recoil, slide-lock & rotary spin
-    ├── enemies/
-    │   ├── ZombieEnemy.js            # Base rig, Mixamo clips, 11-bone hurtboxes & 3D health bars
-    │   ├── ZombieMan.js              # Heavy infected archetype (2.22m)
-    │   ├── ZombieHazmat.js           # Radioactive tank boss archetype (2.28m, 300 HP)
-    │   └── ZombieManager.js          # Pooling, 4-state AI, portal pathing, hordes & damage matrix
-    ├── game/
-    │   └── IntroSequence.js          # Elevator intro, phone dialogue, blast & Safe Room unlock
-    └── ui/
-        ├── HUD.js                    # Tactical HUD, crosshair, notifications & status bars
-        ├── MobileTouchHUD.js         # Multi-touch analog stick, look surface & action cluster
-        ├── GunShopHUD.js             # 3D interactive weapon crate shop & ammo/medkit economy
-        ├── WeaponWheelHUD.js         # 8-wedge radial weapon selector (Mouse & Touch)
-        ├── GameOverHUD.js            # Post-match breakdown (waves, kills, headshots, arsenal)
-        └── DevToolsModal.js          # Unified F7/F8/F9 live tuning console
-```
-
----
-
-## Getting Started
-
-### Prerequisites
-- **Node.js** `18+` (with `npm`)
-
-### Local Development
-
-```bash
-# 1. Clone the repository
-git clone https://github.com/vbfelipe/roc-and-load.git
-cd roc-and-load
-
-# 2. Install dependencies
-npm install
-
-# 3. Start the Vite development server
-npm run dev
-```
-
-### Production Build & Deployment
-
-```bash
-# Build optimized production bundle to dist/
-npm run build
-
-# Preview the production build locally
-npm run preview
-
-# Build and publish dist/ to GitHub Pages (gh-pages branch)
-npm run deploy
-```
 
 ---
 
